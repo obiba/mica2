@@ -15,6 +15,10 @@ import org.obiba.mica.core.domain.DocumentSet;
 /**
  * A document set was created. It is posted in addition to the {@link DocumentSetUpdatedEvent} that reports the
  * identifiers of the new set.
+ * <p>
+ * It extends {@link PersistableUpdatedEvent} only as the common holder of the persistable, as other created and deleted
+ * events of Mica do. No subscriber listens to {@link PersistableUpdatedEvent} itself, and one that does would also
+ * receive this event.
  */
 public class DocumentSetCreatedEvent extends PersistableUpdatedEvent<DocumentSet> {
 
