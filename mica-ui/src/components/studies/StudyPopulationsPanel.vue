@@ -212,7 +212,15 @@
                         @click="onClone(dce)"
                       />
                     </template>
-                    <q-btn flat dense size="sm" icon="folder" :title="t('files.title')" :to="filesRoute(dce)" />
+                    <q-btn
+                      v-if="!hideFiles"
+                      flat
+                      dense
+                      size="sm"
+                      icon="folder"
+                      :title="t('files.title')"
+                      :to="filesRoute(dce)"
+                    />
                     <q-btn
                       v-if="canEdit"
                       flat
@@ -282,6 +290,8 @@ interface Props {
   canEdit: boolean;
   /** a change of the study is being saved */
   busy?: boolean;
+  /** no link to the event files: they are the current ones (when showing an older revision) */
+  hideFiles?: boolean;
 }
 
 const props = defineProps<Props>();

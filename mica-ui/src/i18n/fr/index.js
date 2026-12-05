@@ -556,7 +556,8 @@ export default {
     restore_text: "Restaurer la révision du {date} ? Le document courant est conservé dans l'historique.",
     restored: 'Révision restaurée',
     restored_fields_comment: 'Champs restaurés',
-    revision_date: 'Date de la révision',
+    revision: 'Révision',
+    study: 'Étude',
   },
   comments: {
     title: 'Commentaires',

@@ -1,16 +1,21 @@
 <template>
-  <div>
-    <div class="text-caption text-grey-7 q-mb-sm">
-      {{ t('history.revision_date') }}: {{ getDateLabel(commit.date) }} ({{ commit.author }})
-      <span v-if="commit.comment" class="q-ml-sm">{{ commit.comment }}</span>
-    </div>
-    <q-card flat bordered class="bg-grey-2">
-      <q-card-section>
-        <q-spinner-dots v-if="loading" color="primary" size="2em" />
-        <slot v-else />
-      </q-card-section>
-    </q-card>
-  </div>
+  <q-card flat bordered class="bg-grey-2">
+    <q-card-section class="q-py-sm bg-white">
+      <div class="text-subtitle1">
+        {{ t('history.revision') }} {{ commit.commitId.substring(0, 8) }} · {{ getDateLabel(commit.date) }}
+        ({{ commit.author }})
+      </div>
+      <!-- the parts of the revision: navigation, so on the left under the title -->
+      <div v-if="$slots.parts" class="row q-gutter-sm q-mt-none q-mb-xs">
+        <slot name="parts" />
+      </div>
+    </q-card-section>
+    <q-separator />
+    <q-card-section>
+      <q-spinner-dots v-if="loading" color="primary" size="2em" />
+      <slot v-else />
+    </q-card-section>
+  </q-card>
 </template>
 
 <script setup lang="ts">

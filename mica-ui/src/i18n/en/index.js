@@ -556,7 +556,8 @@ export default {
     restore_text: 'Restore the revision of {date}? The current document is kept in the history.',
     restored: 'Revision restored',
     restored_fields_comment: 'Restored fields',
-    revision_date: 'Revision date',
+    revision: 'Revision',
+    study: 'Study',
   },
   comments: {
     title: 'Comments',

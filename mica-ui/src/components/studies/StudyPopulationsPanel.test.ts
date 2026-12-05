@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
-import { Quasar } from 'quasar';
+import { QBtn, Quasar } from 'quasar';
 import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from 'src/boot/i18n';
 import type { StudyDto } from 'src/models/Mica';
@@ -27,9 +27,9 @@ const study = {
   ],
 } as unknown as StudyDto;
 
-function mountPanel(dceId?: string) {
+function mountPanel(dceId?: string, hideFiles = false) {
   return mount(StudyPopulationsPanel, {
-    props: { study, populationId: 'p1', dceId, canEdit: false },
+    props: { study, populationId: 'p1', dceId, canEdit: false, hideFiles },
     global: {
       plugins: [Quasar, i18n],
       stubs: { EntityJsonForm: true, StudyTimeline: true, RouterLink: true },
@@ -54,4 +54,16 @@ describe('StudyPopulationsPanel', () => {
     const forms = mountPanel().findAllComponents(EntityJsonForm);
     expect(forms.map((form) => form.props('formPath'))).toEqual(['/config/population/form']);
   });
+
+  it('links each event to its files', () => {
+    expect(folderButtons(mountPanel())).toHaveLength(3);
+  });
+
+  it('has no link to the event files when they are hidden', () => {
+    expect(folderButtons(mountPanel(undefined, true))).toHaveLength(0);
+  });
 });
+
+function folderButtons(wrapper: ReturnType<typeof mountPanel>) {
+  return wrapper.findAllComponents(QBtn).filter((button) => button.props('icon') === 'folder');
+}

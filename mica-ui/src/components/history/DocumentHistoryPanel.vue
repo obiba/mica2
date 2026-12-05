@@ -11,8 +11,43 @@
       @restore="onRestoreRequest"
     />
     <revision-panel v-if="viewed" :commit="viewed" :loading="loadingRevision" class="q-mt-md">
+      <!-- a study revision has two parts, one shown at a time: the study form, its populations -->
+      <template v-if="revisionStudy" #parts>
+        <q-btn
+          :outline="revisionPart !== 'study'"
+          :unelevated="revisionPart === 'study'"
+          color="primary"
+          icon="book"
+          :label="t('history.study')"
+          size="sm"
+          @click="revisionPart = 'study'"
+        />
+        <q-btn
+          :outline="revisionPart !== 'populations'"
+          :unelevated="revisionPart === 'populations'"
+          color="primary"
+          icon="groups"
+          :label="populationsLabel"
+          size="sm"
+          @click="revisionPart = 'populations'"
+        />
+      </template>
       <slot name="revision" :document="revision" :model="revisionModel" :form-path="target.formPath">
-        <entity-json-form v-if="revisionModel" :model-value="revisionModel" :form-path="target.formPath" readonly />
+        <study-populations-panel
+          v-if="revisionStudy && revisionPart === 'populations'"
+          :study="revisionStudy"
+          :population-id="revisionPopulationId"
+          :dce-id="revisionDceId"
+          :can-edit="false"
+          hide-files
+          @select="onRevisionPopulationSelect"
+        />
+        <entity-json-form
+          v-else-if="revisionModel"
+          :model-value="revisionModel"
+          :form-path="target.formPath"
+          readonly
+        />
       </slot>
     </revision-panel>
     <diff-dialog
@@ -35,12 +70,13 @@
 </template>
 
 <script setup lang="ts">
-import type { EntityStateDto, GitCommitInfoDto } from 'src/models/Mica';
+import type { EntityStateDto, GitCommitInfoDto, StudyDto } from 'src/models/Mica';
 import ConfirmDialog from 'src/components/ConfirmDialog.vue';
 import EntityJsonForm from 'src/components/forms/EntityJsonForm.vue';
 import HistoryTable from 'src/components/history/HistoryTable.vue';
 import RevisionPanel from 'src/components/history/RevisionPanel.vue';
 import DiffDialog from 'src/components/history/DiffDialog.vue';
+import StudyPopulationsPanel from 'src/components/studies/StudyPopulationsPanel.vue';
 import type { DocumentTarget } from 'src/composables/useDocumentTarget';
 import { useDocumentHistory } from 'src/composables/useDocumentHistory';
 import { useDocumentModel, type FormModel } from 'src/composables/useDocumentModel';
@@ -75,6 +111,23 @@ const viewed = ref<GitCommitInfoDto>();
 const revision = ref<object>();
 const revisionModel = ref<FormModel>();
 const loadingRevision = ref(false);
+/** the revision when it is an individual study: its populations are the ones of that revision */
+const revisionStudy = computed(() =>
+  props.target.type === 'individual-study' && revision.value ? (revision.value as StudyDto) : undefined,
+);
+const populationsLabel = computed(
+  () => `${t('study.populations')} (${revisionStudy.value?.populations?.length ?? 0})`,
+);
+/** the population shown and the event opened in the populations of the revision */
+const revisionPopulationId = ref<string>();
+const revisionDceId = ref<string>();
+/** the part of a study revision shown, the study first on each View */
+const revisionPart = ref<'study' | 'populations'>('study');
+
+function onRevisionPopulationSelect(populationId: string, dceId?: string) {
+  revisionPopulationId.value = populationId;
+  revisionDceId.value = dceId;
+}
 
 const showDiff = ref(false);
 const diffLeft = ref<GitCommitInfoDto>();
@@ -93,6 +146,9 @@ async function load() {
 
 async function onView(commit: GitCommitInfoDto) {
   viewed.value = commit;
+  revisionPart.value = 'study';
+  revisionPopulationId.value = undefined;
+  revisionDceId.value = undefined;
   loadingRevision.value = true;
   try {
     revision.value = await viewRevision(commit.commitId);
