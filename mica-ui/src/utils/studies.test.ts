@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PopulationDto, PopulationDto_DataCollectionEventDto as DceDto } from 'src/models/Mica';
-import { byWeight, cloneEvent, dcePeriod, isValidId, moveItem, nextId, studyTimeline } from './studies';
+import { byWeight, cloneEvent, dcePeriod, fitTabs, isValidId, moveItem, nextId, studyTimeline } from './studies';
 
 const en = (value: string) => [{ lang: 'en', value }];
 
@@ -122,6 +122,40 @@ describe('studies', () => {
       ['A', 'B'],
       ['C', 'D'],
     ]);
+  });
+});
+
+describe('fitTabs', () => {
+  const layout = (available: number, tabs = [100, 100, 100, 100, 100]) => ({ tabs, available, more: 80, gap: 20 });
+
+  it('shows every tab when they all fit, without the More button', () => {
+    expect(fitTabs(layout(500), 4)).toEqual([0, 1, 2, 3, 4]);
+    expect(fitTabs(layout(500, []), 0)).toEqual([]);
+  });
+
+  it('shows the tabs that fit beside the More button', () => {
+    expect(fitTabs(layout(499), 0)).toEqual([0, 1, 2, 3]);
+    expect(fitTabs(layout(400), 2)).toEqual([0, 1, 2]);
+  });
+
+  it('puts the selected tab in the last slot, after a gap', () => {
+    // 400 - 80 = 320: two tabs, the gap and the selected tab fit
+    expect(fitTabs(layout(400), 4)).toEqual([0, 1, 4]);
+    // 399 - 80 = 319: they do not, one tab does
+    expect(fitTabs(layout(399), 4)).toEqual([0, 4]);
+    // the tab after the last that fits: the one it replaces is left out, a gap marks it
+    expect(fitTabs(layout(380), 3)).toEqual([0, 3]);
+  });
+
+  it('shows at least one tab, the selected one, when none fits', () => {
+    expect(fitTabs(layout(100), 0)).toEqual([0]);
+    expect(fitTabs(layout(100), 3)).toEqual([3]);
+    expect(fitTabs(layout(100, [300, 100]), 1)).toEqual([1]);
+  });
+
+  it('ignores a selected index out of range', () => {
+    expect(fitTabs(layout(400), -1)).toEqual([0, 1, 2]);
+    expect(fitTabs(layout(100), 9)).toEqual([0]);
   });
 });
 
