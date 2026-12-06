@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { PopulationDto, PopulationDto_DataCollectionEventDto as DceDto } from 'src/models/Mica';
-import { byWeight, cloneEvent, dcePeriod, fitTabs, isValidId, moveItem, nextId, studyTimeline } from './studies';
+import {
+  byWeight,
+  cloneEvent,
+  dcePeriod,
+  fitTabs,
+  hasTimeline,
+  isValidId,
+  moveItem,
+  nextId,
+  studyTimeline,
+} from './studies';
 
 const en = (value: string) => [{ lang: 'en', value }];
 
@@ -54,6 +64,18 @@ describe('studies', () => {
       ['4', 3, 2002],
     ]);
     expect(events[2]?.name).not.toBe(source.name);
+  });
+
+  it('has a timeline when an event has a start year', () => {
+    expect(hasTimeline(undefined)).toBe(false);
+    expect(hasTimeline([])).toBe(false);
+    expect(hasTimeline([population('p1', 0, [])])).toBe(false);
+    expect(hasTimeline([{ ...population('p1', 0, []), dataCollectionEvents: undefined as unknown as DceDto[] }])).toBe(
+      false,
+    );
+    const noStart = { ...dce('d1', 0, {}), startYear: undefined as unknown as number };
+    expect(hasTimeline([population('p1', 0, [noStart])])).toBe(false);
+    expect(hasTimeline([population('p1', 0, [noStart]), population('p2', 1, [dce('d2', 0, {})])])).toBe(true);
   });
 
   it('lays out the timeline', () => {
