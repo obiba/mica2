@@ -41,6 +41,47 @@ export function moveItem<T extends { weight?: number | undefined }>(items: T[], 
   return ordered.map((item, weight) => ({ ...item, weight }));
 }
 
+/** the widths of a row of tabs and of the controls shown when some tabs do not fit, in pixels */
+export interface TabsLayout {
+  /** the width of each tab, in order */
+  tabs: number[];
+  /** the width the row has */
+  available: number;
+  /** the width of the button that lists every tab */
+  more: number;
+  /** the width of the mark between two tabs that are not consecutive */
+  gap: number;
+}
+
+/**
+ * The indexes of the tabs shown in a row, in order: all of them when they fit, else as many as fit
+ * beside the More button, the selected one always shown, in the last slot when it is not among them.
+ */
+export function fitTabs(layout: TabsLayout, selected: number): number[] {
+  const { tabs, available, more, gap } = layout;
+  const total = tabs.reduce((sum, width) => sum + width, 0);
+  if (total <= available) return tabs.map((_, index) => index);
+
+  const room = available - more;
+  const shown: number[] = [];
+  let used = 0;
+  for (const width of tabs) {
+    if (used + width > room) break;
+    shown.push(shown.length);
+    used += width;
+  }
+  if (selected < 0 || selected >= tabs.length || shown.includes(selected)) {
+    return shown.length > 0 || tabs.length === 0 ? shown : [0];
+  }
+  // the selected tab comes after the shown ones: a gap marks the tabs left out between them
+  const width = tabs[selected] ?? 0;
+  const gapBefore = () => (selected > shown.length ? gap : 0);
+  while (shown.length > 0 && used + gapBefore() + width > room) {
+    used -= tabs[shown.pop() ?? 0] ?? 0;
+  }
+  return [...shown, selected];
+}
+
 /** the population's events with count copies of one added after the last, with the next ids */
 export function cloneEvent(population: PopulationDto, dce: DceDto, count: number): DceDto[] {
   const events = byWeight(population.dataCollectionEvents);

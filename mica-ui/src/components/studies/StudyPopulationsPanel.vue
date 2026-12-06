@@ -1,36 +1,21 @@
 <template>
   <div>
-    <div class="row items-center">
-      <q-tabs
+    <div class="row no-wrap items-center">
+      <study-population-tabs
         v-if="populations.length > 0"
+        :populations="populations"
         :model-value="population?.id"
-        @update:model-value="(id: string) => emit('select', id)"
-        dense
-        no-caps
-        align="left"
-        active-color="primary"
-        indicator-color="primary"
         class="col"
-      >
-        <q-tab
-          v-for="item in populations"
-          :key="item.id ?? ''"
-          :name="item.id ?? ''"
-        >
-          <div class="text-left q-py-xs">
-            <div class="text-body2">{{ localized(item.name, locale) || item.id }}</div>
-            <div class="text-caption text-hint">
-              {{ item.id }} · {{ t('study.dce_count', item.dataCollectionEvents?.length ?? 0) }}
-            </div>
-          </div>
-        </q-tab>
-      </q-tabs>
+        @select="(id: string) => emit('select', id)"
+      />
       <q-btn
         v-if="canEdit"
         color="primary"
         icon="add"
         size="sm"
-        :label="t('study.add_population')"
+        :label="$q.screen.gt.xs ? t('study.add_population') : undefined"
+        :title="t('study.add_population')"
+        class="q-ml-sm no-wrap"
         @click="openEditor({})"
         :disable="busy"
       />
@@ -276,6 +261,7 @@ import type { PopulationDto, PopulationDto_DataCollectionEventDto as DceDto, Stu
 import ConfirmDialog from 'src/components/ConfirmDialog.vue';
 import EntityJsonForm from 'src/components/forms/EntityJsonForm.vue';
 import StudyPopulationDialog from 'src/components/studies/StudyPopulationDialog.vue';
+import StudyPopulationTabs from 'src/components/studies/StudyPopulationTabs.vue';
 import StudyTimeline from 'src/components/studies/StudyTimeline.vue';
 import { DCE_FIELDS, POPULATION_FIELDS, toModel } from 'src/composables/useDocumentModel';
 import { localized } from 'src/utils/persons';

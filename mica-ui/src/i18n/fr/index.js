@@ -347,6 +347,7 @@ export default {
     population: 'Population',
     no_populations: 'Aucune population.',
     add_population: 'Ajouter une population',
+    more_populations: 'Plus ({count})',
     edit_population: 'Modifier la population',
     delete_population: 'Supprimer la population',
     definition: 'Définition',
