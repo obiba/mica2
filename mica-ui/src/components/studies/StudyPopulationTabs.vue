@@ -20,7 +20,9 @@
         </div>
         <q-tab :name="populations[index]?.id ?? ''" class="population-tabs__tab">
           <div class="text-left q-py-xs population-tabs__label">
-            <div class="text-body2 ellipsis">{{ name(populations[index]) }}</div>
+            <div class="text-body2 ellipsis">
+              <span class="text-hint population-tabs__number">{{ index + 1 }}.</span> {{ name(populations[index]) }}
+            </div>
             <div class="text-caption text-hint ellipsis">{{ caption(populations[index]) }}</div>
           </div>
           <q-tooltip v-if="truncated[index]">{{ name(populations[index]) }}</q-tooltip>
@@ -38,7 +40,7 @@
     >
       <q-list dense>
         <q-item
-          v-for="item in populations"
+          v-for="(item, index) in populations"
           :key="item.id ?? ''"
           clickable
           v-close-popup
@@ -48,8 +50,10 @@
           <q-item-section side>
             <q-icon name="check" size="xs" :class="{ invisible: item.id !== modelValue }" />
           </q-item-section>
+          <!-- the position, apart from the name: the hidden populations are not seen in order -->
+          <q-item-section side class="text-caption text-hint population-tabs__position">{{ index + 1 }}.</q-item-section>
           <q-item-section>{{ name(item) }}</q-item-section>
-          <q-item-section side class="text-caption">{{ item.id }}</q-item-section>
+          <q-item-section side class="text-caption">{{ t('study.id_label', { id: item.id ?? '' }) }}</q-item-section>
         </q-item>
       </q-list>
     </q-btn-dropdown>
@@ -60,9 +64,17 @@
       <q-resize-observer :debounce="50" @resize="measure" />
       <q-tabs dense no-caps class="population-tabs__tabs">
         <div class="population-tabs__gap"><q-icon name="more_horiz" size="sm" /></div>
-        <q-tab v-for="item in populations" :key="item.id ?? ''" :name="`ruler-${item.id}`" class="population-tabs__tab">
+        <!-- as the tabs shown: the same number, name and caption -->
+        <q-tab
+          v-for="(item, index) in populations"
+          :key="item.id ?? ''"
+          :name="`ruler-${item.id}`"
+          class="population-tabs__tab"
+        >
           <div class="text-left q-py-xs population-tabs__label">
-            <div class="text-body2 ellipsis">{{ name(item) }}</div>
+            <div class="text-body2 ellipsis">
+              <span class="text-hint population-tabs__number">{{ index + 1 }}.</span> {{ name(item) }}
+            </div>
             <div class="text-caption text-hint ellipsis">{{ caption(item) }}</div>
           </div>
         </q-tab>
@@ -105,7 +117,8 @@ function name(item: PopulationDto | undefined): string {
 }
 
 function caption(item: PopulationDto | undefined): string {
-  return `${item?.id ?? ''} · ${t('study.dce_count', item?.dataCollectionEvents?.length ?? 0)}`;
+  const id = t('study.id_label', { id: item?.id ?? '' });
+  return `${id} · ${t('study.dce_count', item?.dataCollectionEvents?.length ?? 0)}`;
 }
 
 const root = useTemplateRef<HTMLElement>('root');
@@ -174,6 +187,15 @@ watch(
   padding: 0 8px;
   cursor: default;
   user-select: none;
+}
+/* the position in a tab, in the grey of the caption: not read as part of the name */
+.population-tabs__number {
+  font-variant-numeric: tabular-nums;
+}
+.population-tabs__position {
+  min-width: 2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .population-tabs__more {
   flex-shrink: 0;

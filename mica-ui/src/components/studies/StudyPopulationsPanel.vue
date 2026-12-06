@@ -25,10 +25,24 @@
     <div v-if="populations.length === 0" class="text-hint q-py-md">{{ t('study.no_populations') }}</div>
 
     <div v-if="population" class="q-pt-md">
-      <div class="row items-center q-mb-sm">
-        <div class="text-h6 col">
-          {{ localized(population.name, locale) || population.id }}
-          <q-badge color="grey-6" :label="population.id" class="q-ml-sm" />
+      <div class="row items-center q-mb-sm moved-target" :class="{ moved: highlighted === `population:${population.id}` }">
+        <div class="col">
+          <div class="text-h6">
+            <move-to-position
+              v-if="canEdit"
+              :position="populationIndex + 1"
+              :count="populations.length"
+              inherit
+              :disable="busy"
+              @move="(position: number) => movePopulationTo(position)"
+            />
+            <!-- read-only: grey, not read as part of the name (in edit mode, the blue button) -->
+            <span v-else class="text-hint">{{ populationIndex + 1 }}.</span>
+            {{ localized(population.name, locale) || population.id }}
+          </div>
+          <div class="text-caption text-hint" :class="{ 'population-id--under-button': canEdit }">
+            {{ t('study.id_label', { id: population.id }) }}
+          </div>
         </div>
         <div v-if="canEdit" class="text-no-wrap">
           <q-btn
@@ -140,21 +154,35 @@
             />
           </div>
           <q-list ref="eventList" bordered separator>
+            <q-item v-if="events.length > 0" dense class="text-caption text-hint">
+              <q-item-section avatar>#</q-item-section>
+              <q-item-section>{{ t('name') }}</q-item-section>
+            </q-item>
             <q-expansion-item
               v-for="(dce, index) in events"
               :key="dce.id ?? index"
               :data-dce="dce.id"
-              class="event-item"
+              class="event-item moved-target"
+              :class="{ moved: highlighted === `dce:${dce.id}` }"
               :model-value="expanded === dce.id"
               @update:model-value="(open) => emit('select', population?.id ?? '', open ? dce.id : undefined)"
             >
               <template #header>
                 <q-item-section avatar>
-                  <q-badge color="grey-6" :label="dce.id" />
+                  <move-to-position
+                    v-if="canEdit"
+                    :position="index + 1"
+                    :count="events.length"
+                    :disable="busy"
+                    @move="(position: number) => moveEventTo(dce, position)"
+                  />
+                  <span v-else class="event-position text-hint">{{ index + 1 }}.</span>
                 </q-item-section>
                 <q-item-section>
                   <q-item-label>{{ localized(dce.name, locale) || dce.id }}</q-item-label>
-                  <q-item-label caption>{{ dcePeriod(dce, t('study.ongoing')) }}</q-item-label>
+                  <q-item-label caption>
+                    {{ t('study.id_label', { id: dce.id }) }} · {{ dcePeriod(dce, t('study.ongoing')) }}
+                  </q-item-label>
                 </q-item-section>
                 <q-item-section side class="text-no-wrap" @click.stop>
                   <div>
@@ -260,6 +288,7 @@ import type { ComponentPublicInstance } from 'vue';
 import type { PopulationDto, PopulationDto_DataCollectionEventDto as DceDto, StudyDto } from 'src/models/Mica';
 import ConfirmDialog from 'src/components/ConfirmDialog.vue';
 import EntityJsonForm from 'src/components/forms/EntityJsonForm.vue';
+import MoveToPosition from 'src/components/studies/MoveToPosition.vue';
 import StudyPopulationDialog from 'src/components/studies/StudyPopulationDialog.vue';
 import StudyPopulationTabs from 'src/components/studies/StudyPopulationTabs.vue';
 import StudyTimeline from 'src/components/studies/StudyTimeline.vue';
@@ -315,9 +344,9 @@ function openEditor(value: typeof editor.value) {
 const eventList = useTemplateRef<ComponentPublicInstance>('eventList');
 
 /** brings the event of the list into view, from the menu of its timeline bar */
-function scrollToEvent(dceId: string) {
+function scrollToEvent(dceId: string, block: ScrollLogicalPosition = 'start') {
   const list = eventList.value?.$el as HTMLElement | undefined;
-  list?.querySelector(`[data-dce="${CSS.escape(dceId)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  list?.querySelector(`[data-dce="${CSS.escape(dceId)}"]`)?.scrollIntoView({ behavior: 'smooth', block });
 }
 
 function onSaved(populationId: string, dceId?: string) {
@@ -347,6 +376,8 @@ function withEvents(dataCollectionEvents: DceDto[]): StudyDto {
 }
 
 function movePopulation(delta: number) {
+  // none selected, the first one shown: selected, so that it stays shown once it is no longer the first
+  if (props.populationId === undefined && population.value?.id) emit('select', population.value.id, props.dceId);
   emit(
     'change',
     { ...props.study, populations: moveItem(populations.value, populationIndex.value, delta) },
@@ -359,6 +390,49 @@ function movePopulation(delta: number) {
 function moveEvent(index: number, delta: number) {
   emit('change', withEvents(moveItem(events.value, index, delta)), { weightChanged: true });
 }
+
+/** the item moved to a typed position, highlighted once the study is saved and reloaded with it there */
+const moved = ref<{ kind: 'population' | 'dce'; id: string; position: number }>();
+/** the item highlighted, `population:<id>` or `dce:<id>` */
+const highlighted = ref<string>();
+let highlightTimer: ReturnType<typeof setTimeout> | undefined;
+
+function movePopulationTo(position: number) {
+  const index = populationIndex.value;
+  const id = population.value?.id;
+  if (index < 0 || id === undefined || position - 1 === index) return;
+  moved.value = { kind: 'population', id, position };
+  movePopulation(position - 1 - index);
+}
+
+function moveEventTo(dce: DceDto, position: number) {
+  const index = events.value.findIndex((item) => item.id === dce.id);
+  if (index < 0 || dce.id === undefined || position - 1 === index) return;
+  moved.value = { kind: 'dce', id: dce.id, position };
+  moveEvent(index, position - 1 - index);
+}
+
+// the study is reloaded: the item moved is highlighted when it is at its new position (not when the save
+// was cancelled or failed)
+watch(
+  () => props.study,
+  async () => {
+    const pending = moved.value;
+    moved.value = undefined;
+    if (!pending) return;
+    const list = pending.kind === 'population' ? populations.value : events.value;
+    if (list.findIndex((item) => item.id === pending.id) !== pending.position - 1) return;
+    clearTimeout(highlightTimer);
+    highlighted.value = `${pending.kind}:${pending.id}`;
+    highlightTimer = setTimeout(() => (highlighted.value = undefined), 1500);
+    if (pending.kind === 'dce') {
+      await nextTick();
+      scrollToEvent(pending.id, 'nearest');
+    }
+  },
+);
+
+onBeforeUnmount(() => clearTimeout(highlightTimer));
 
 function onClone(dce: DceDto) {
   $q.dialog({
@@ -387,5 +461,27 @@ function onRemove() {
 /* brought into view below the fixed header */
 .event-item {
   scroll-margin-top: 64px;
+}
+
+/* the id of the population aligned with its number, a button indented by its padding: the dense padding
+of a button ($button-dense-padding, 0.285em) at the size of the title (text-h6, 1.25rem) */
+.population-id--under-button {
+  padding-left: calc(1.25rem * 0.285);
+}
+
+/* the position of an event when it cannot be moved, aligned as the button that moves it */
+.event-position {
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* an item just moved to a typed position, highlighted for a moment */
+.moved-target {
+  transition: background-color 1s;
+}
+
+.moved-target.moved {
+  background-color: rgba(255, 193, 7, 0.2);
+  transition: none;
 }
 </style>
