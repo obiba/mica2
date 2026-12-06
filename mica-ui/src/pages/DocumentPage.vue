@@ -241,6 +241,7 @@ import type { DocumentDto } from 'src/stores/documents';
 import type { NetworkLinkKind } from 'src/utils/networks';
 import type { MembersParent } from 'src/utils/persons';
 import { notifyError } from 'src/utils/notify';
+import { hasTimeline } from 'src/utils/studies';
 import { toServerUrl } from 'src/boot/api';
 
 const TABS = ['view', 'history', 'files', 'comments', 'permissions'];
@@ -298,12 +299,7 @@ const annotated = computed(() =>
 const dataset = computed(() =>
   DATASET_TYPES.includes(type.value) ? (document.value as DatasetDto | undefined) : undefined,
 );
-/** an event is on the timeline (it has a start year) */
-const hasEvents = computed(() =>
-  (study.value?.populations ?? []).some((population) =>
-    (population.dataCollectionEvents ?? []).some((dce) => dce.startYear),
-  ),
-);
+const hasEvents = computed(() => hasTimeline(study.value?.populations));
 const { canEdit, canChangeStatus, canManagePermissions } = useDocumentState(state);
 /** the drawer entries, one per tab */
 const menu = computed(() => [

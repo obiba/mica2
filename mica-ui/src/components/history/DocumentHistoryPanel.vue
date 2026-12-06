@@ -10,7 +10,13 @@
       @diff="onDiff"
       @restore="onRestoreRequest"
     />
-    <revision-panel v-if="viewed" :commit="viewed" :loading="loadingRevision" class="q-mt-md">
+    <revision-panel
+      v-if="viewed"
+      ref="revisionCard"
+      :commit="viewed"
+      :loading="loadingRevision"
+      class="revision q-mt-md"
+    >
       <!-- a study revision has two parts, one shown at a time: the study form, its populations -->
       <template v-if="revisionStudy" #parts>
         <q-btn
@@ -42,12 +48,17 @@
           hide-files
           @select="onRevisionPopulationSelect"
         />
-        <entity-json-form
-          v-else-if="revisionModel"
-          :model-value="revisionModel"
-          :form-path="target.formPath"
-          readonly
-        />
+        <template v-else-if="revisionModel">
+          <entity-json-form :model-value="revisionModel" :form-path="target.formPath" readonly />
+          <!-- the timeline of the revision, as under the study form of the View tab -->
+          <div v-if="revisionStudy && hasTimeline(revisionStudy.populations)" class="q-mt-lg">
+            <div class="text-h6 q-mb-sm">{{ t('study.timeline') }}</div>
+            <study-timeline
+              :populations="revisionStudy.populations"
+              @select="(event) => onRevisionTimelineSelect(event.populationId, event.dceId)"
+            />
+          </div>
+        </template>
       </slot>
     </revision-panel>
     <diff-dialog
@@ -70,6 +81,7 @@
 </template>
 
 <script setup lang="ts">
+import type { ComponentPublicInstance } from 'vue';
 import type { EntityStateDto, GitCommitInfoDto, StudyDto } from 'src/models/Mica';
 import ConfirmDialog from 'src/components/ConfirmDialog.vue';
 import EntityJsonForm from 'src/components/forms/EntityJsonForm.vue';
@@ -77,12 +89,14 @@ import HistoryTable from 'src/components/history/HistoryTable.vue';
 import RevisionPanel from 'src/components/history/RevisionPanel.vue';
 import DiffDialog from 'src/components/history/DiffDialog.vue';
 import StudyPopulationsPanel from 'src/components/studies/StudyPopulationsPanel.vue';
+import StudyTimeline from 'src/components/studies/StudyTimeline.vue';
 import type { DocumentTarget } from 'src/composables/useDocumentTarget';
 import { useDocumentHistory } from 'src/composables/useDocumentHistory';
 import { useDocumentModel, type FormModel } from 'src/composables/useDocumentModel';
 import type { ChosenField, DocumentDiff } from 'src/utils/restoreFields';
 import { getDateLabel } from 'src/utils/dates';
 import { notifyError } from 'src/utils/notify';
+import { hasTimeline } from 'src/utils/studies';
 
 interface Props {
   target: DocumentTarget;
@@ -127,6 +141,18 @@ const revisionPart = ref<'study' | 'populations'>('study');
 function onRevisionPopulationSelect(populationId: string, dceId?: string) {
   revisionPopulationId.value = populationId;
   revisionDceId.value = dceId;
+}
+
+/** not `revisionPanel`: a setup binding with that name would replace the `<revision-panel>` component */
+const revisionCard = useTemplateRef<ComponentPublicInstance>('revisionCard');
+
+/** an event of the timeline: the populations of the revision with that event opened, from the top
+ *  of the revision (the timeline is under a tall form), as the View tab opens the Populations tab */
+async function onRevisionTimelineSelect(populationId: string, dceId: string) {
+  onRevisionPopulationSelect(populationId, dceId);
+  revisionPart.value = 'populations';
+  await nextTick();
+  (revisionCard.value?.$el as HTMLElement | undefined)?.scrollIntoView({ block: 'start' });
 }
 
 const showDiff = ref(false);
@@ -202,3 +228,10 @@ async function onRestored() {
 
 watch(() => props.target.path, load, { immediate: true });
 </script>
+
+<style scoped>
+/* brought into view below the fixed header */
+.revision {
+  scroll-margin-top: 64px;
+}
+</style>
