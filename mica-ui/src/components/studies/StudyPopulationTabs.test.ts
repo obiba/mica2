@@ -22,7 +22,7 @@ function layOut(row: number, tabWidth: (id: string) => number = () => 100) {
   };
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     if (this.classList.contains('population-tabs__tab')) {
-      const id = this.querySelector('.text-caption')?.textContent?.trim().split(' ')[0] ?? '';
+      const id = tabId(this);
       return { width: tabWidth(id) } as DOMRect;
     }
     const name = Object.keys(widths).find((key) => this.classList.contains(key));
@@ -43,7 +43,12 @@ async function mountTabs(modelValue: string, items = populations) {
 function row(wrapper: Awaited<ReturnType<typeof mountTabs>>) {
   return wrapper
     .findAll('.population-tabs > .population-tabs__tabs .population-tabs__tab, .population-tabs > .population-tabs__tabs .population-tabs__gap')
-    .map((item) => (item.classes('population-tabs__gap') ? '…' : item.find('.text-caption').text().split(' ')[0]));
+    .map((item) => (item.classes('population-tabs__gap') ? '…' : tabId(item.element)));
+}
+
+/** the population id of a tab, from its caption `ID p1 · no events` */
+function tabId(tab: Element): string {
+  return /^ID (\S+)/.exec(tab.querySelector('.text-caption')?.textContent?.trim() ?? '')?.[1] ?? '';
 }
 
 afterEach(() => {
@@ -74,6 +79,15 @@ describe('StudyPopulationTabs', () => {
     await flushPromises();
     // 299 - 60 = 239: p2 to p5 fit, p1 does not
     expect(row(wrapper)).toEqual(['p2', 'p3', 'p4', 'p5']);
+  });
+
+  it('shows the position of each population apart from its name, its id labelled in the caption', async () => {
+    layOut(600);
+    const wrapper = await mountTabs('p1');
+    const tabs = wrapper.findAll('.population-tabs > .population-tabs__tabs .population-tabs__tab');
+    expect(tabs.map((tab) => tab.find('.population-tabs__number').text())).toEqual(['1.', '2.', '3.', '4.', '5.']);
+    expect(tabs[1]?.find('.text-body2').text()).toBe('2. Population p2');
+    expect(tabs[0]?.find('.text-caption').text()).toBe('ID p1 · no events');
   });
 
   it('shows every tab until the row is laid out', async () => {
