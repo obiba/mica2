@@ -8,6 +8,7 @@ import { documentTarget } from 'src/composables/useDocumentTarget';
 import EntityJsonForm from 'src/components/forms/EntityJsonForm.vue';
 import HistoryTable from 'src/components/history/HistoryTable.vue';
 import StudyPopulationsPanel from 'src/components/studies/StudyPopulationsPanel.vue';
+import StudyTimeline from 'src/components/studies/StudyTimeline.vue';
 import DocumentHistoryPanel from './DocumentHistoryPanel.vue';
 
 vi.mock('src/boot/api', () => ({
@@ -22,13 +23,13 @@ const commits = [
   { commitId: 'c1aaaaaaaa', date: '2026-12-01T10:00:00Z', author: 'admin' },
 ];
 
-/** the latest revision has two populations, the first one has none */
+/** the latest revision has two populations, an event on the timeline; the first one has none */
 const revisions: Record<string, object> = {
   c2aaaaaaaa: {
     id: 'cls',
     populations: [
       { id: 'p1', weight: 0, dataCollectionEvents: [] },
-      { id: 'p2', weight: 1, dataCollectionEvents: [] },
+      { id: 'p2', weight: 1, dataCollectionEvents: [{ id: 'd1', weight: 0, startYear: 2001 }] },
     ],
   },
   c1aaaaaaaa: { id: 'cls' },
@@ -45,6 +46,7 @@ function mountPanel(type: DocumentType) {
         ConfirmDialog: true,
         EntityJsonForm: true,
         StudyPopulationsPanel: true,
+        StudyTimeline: true,
       },
     },
   });
@@ -69,6 +71,8 @@ async function view(wrapper: Wrapper, index: number) {
 
 beforeEach(() => {
   setActivePinia(createPinia());
+  // not in jsdom
+  Element.prototype.scrollIntoView = vi.fn();
   vi.mocked(api.get).mockImplementation((url: string) => {
     if (url.endsWith('/commits')) return Promise.resolve({ data: commits });
     const commitId = /\/commit\/([^/]+)\/view$/.exec(url)?.[1];
@@ -119,11 +123,45 @@ describe('DocumentHistoryPanel', () => {
     expect(parts(wrapper).map((button) => button.props('label'))).toEqual(['Study', 'Populations (0)']);
   });
 
-  it('shows neither populations nor buttons for an initiative (its page has no populations tab)', async () => {
+  it('shows the timeline of the revision under its study form, when an event has a start year', async () => {
+    const wrapper = mountPanel('individual-study');
+    await flushPromises();
+    expect(wrapper.findComponent(EntityJsonForm).exists()).toBe(true);
+    expect(wrapper.getComponent(StudyTimeline).props('populations')).toEqual(
+      (revisions.c2aaaaaaaa as { populations: object[] }).populations,
+    );
+    expect(wrapper.text()).toContain('Timeline');
+
+    await showPopulations(wrapper);
+    expect(wrapper.findComponent(StudyTimeline).exists()).toBe(false);
+
+    await view(wrapper, 1);
+    expect(wrapper.findComponent(EntityJsonForm).exists()).toBe(true);
+    expect(wrapper.findComponent(StudyTimeline).exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Timeline');
+  });
+
+  it('opens the event of the timeline in the populations of the revision', async () => {
+    const wrapper = mountPanel('individual-study');
+    await flushPromises();
+    wrapper.getComponent(StudyTimeline).vm.$emit('select', { populationId: 'p2', dceId: 'd1' });
+    await flushPromises();
+
+    expect(wrapper.findComponent(EntityJsonForm).exists()).toBe(false);
+    const panel = wrapper.getComponent(StudyPopulationsPanel);
+    expect(panel.props('study')).toEqual(revisions.c2aaaaaaaa);
+    expect(panel.props('populationId')).toBe('p2');
+    expect(panel.props('dceId')).toBe('d1');
+    expect(parts(wrapper)[1]?.props('unelevated')).toBe(true);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
+  });
+
+  it('shows neither populations, timeline nor buttons for an initiative (its page has no populations tab)', async () => {
     const wrapper = mountPanel('harmonization-study');
     await flushPromises();
     expect(parts(wrapper)).toHaveLength(0);
     expect(wrapper.findComponent(StudyPopulationsPanel).exists()).toBe(false);
+    expect(wrapper.findComponent(StudyTimeline).exists()).toBe(false);
     expect(wrapper.findComponent(EntityJsonForm).exists()).toBe(true);
   });
 });

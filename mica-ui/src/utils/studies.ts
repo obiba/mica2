@@ -125,6 +125,11 @@ export interface Timeline {
   populations: TimelinePopulation[];
 }
 
+/** an event of the populations is on the timeline (it has a start year) */
+export function hasTimeline(populations: PopulationDto[] | undefined): boolean {
+  return (populations ?? []).some((population) => (population.dataCollectionEvents ?? []).some((dce) => dce.startYear));
+}
+
 /**
  * The timeline of the populations' data collection events (legacy `mica-study-timeline`): the day
  * when set, else the start of the start month (or year) and the end of the end month (or year); the
