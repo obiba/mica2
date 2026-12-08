@@ -47,6 +47,14 @@
               "scope": "#/properties/selectionCriteria/properties/ageMax",
               "options": {
                 "dense": true
+              },
+              "rules": {
+                "validation": [
+                  {
+                    "expr": "isEmpty(selectionCriteria.ageMin) || isEmpty(selectionCriteria.ageMax) || selectionCriteria.ageMax >= selectionCriteria.ageMin",
+                    "message": "t(population.age-max-below-age-min)"
+                  }
+                ]
               }
             },
             {

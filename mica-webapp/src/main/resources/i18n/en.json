@@ -90,7 +90,9 @@
       "error": {
         "unique-id": "ID must be unique.",
         "invalid-id": "ID must not contain special characters, use alpha-numerical characters.",
-        "invalid-ym-date": "Day must be between {{arg0}} and {{arg1}}."
+        "invalid-ym-date": "Day must be between {{arg0}} and {{arg1}}.",
+        "end-year-before-start-year": "End year must be the same as or after the start year.",
+        "end-date-before-start-date": "End date must be the same as or after the start date."
       }
     }
   },

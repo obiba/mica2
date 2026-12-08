@@ -116,6 +116,36 @@ changes: the request contents have the same schema in both dialects. Save the fo
 once the upgrade is checked: from then on, rolling back requires restoring the
 database.
 
+**Numeric fields of the forms.** The default forms now check their numeric fields: study
+and initiative start and end years between 1900 and 2500, end year not before start
+year; numbers of participants and sample sizes whole and not negative; population ages
+not negative, maximum age not below minimum age; harmonization protocol participants not
+negative. A form is copied to the database the first time it is used, so only new
+installations get these checks. To add them to an existing form (default or
+customized), open it in the form builder (Settings, then the document type), and in the
+Source tab:
+
+- Schema: add `"minimum": 1900, "maximum": 2500` to `startYear` and `endYear`; add
+  `"minimum": 0` to `numberOfParticipants.participant.number`,
+  `numberOfParticipants.sample.number`, `selectionCriteria.ageMin`,
+  `selectionCriteria.ageMax` and `participants`; set `"type": "integer"` on the
+  participant and sample numbers.
+- UI schema: add to the `endYear` control
+  `"rules": { "validation": [ { "expr": "isEmpty(startYear) || isEmpty(endYear) || endYear >= startYear", "message": "t(study.end-year-before-start-year)" } ] }`,
+  and to the `selectionCriteria.ageMax` control the same with
+  `"isEmpty(selectionCriteria.ageMin) || isEmpty(selectionCriteria.ageMax) || selectionCriteria.ageMax >= selectionCriteria.ageMin"`
+  and `t(population.age-max-below-age-min)`.
+- Translations: add these two keys in each language, e.g. `"End year must be the same as or
+  after the start year."` and `"Maximum age must be greater than or equal to the minimum age."`.
+
+Apply each part, then save. Check the data first: a document with a value out
+of these bounds (a cohort started before 1900, a decimal number of participants) shows
+an error the next time it is edited and cannot be saved until it is corrected. Adapt
+the bounds to your data, and add the same checks to your own fields (e.g. a planned end
+year). The data collection event checks (end year, month and day not before the start
+ones) need no change: they apply to every data collection event form saved with the form
+builder.
+
 **Study import.** Importing studies from another Mica server (`/ws/draft/studies/import/*`)
 now requires the `mica-administrator`, `mica-reviewer` or `mica-editor` role, the
 same users the previous administration application showed the import button to.

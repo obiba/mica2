@@ -36,6 +36,14 @@
                   "scope": "#/properties/endYear",
                   "options": {
                     "dense": true
+                  },
+                  "rules": {
+                    "validation": [
+                      {
+                        "expr": "isEmpty(startYear) || isEmpty(endYear) || endYear >= startYear",
+                        "message": "t(study.end-year-before-start-year)"
+                      }
+                    ]
                   }
                 }
               ]
