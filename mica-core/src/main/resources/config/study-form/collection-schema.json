@@ -101,8 +101,9 @@
           "type": "object",
           "properties": {
             "number": {
-              "type": "number",
-              "title": "t(numberOfParticipants.participants)"
+              "type": "integer",
+              "title": "t(numberOfParticipants.participants)",
+              "minimum": 0
             },
             "noLimit": {
               "type": "boolean",
@@ -114,8 +115,9 @@
           "type": "object",
           "properties": {
             "number": {
-              "type": "number",
-              "title": "t(numberOfParticipants.sample)"
+              "type": "integer",
+              "title": "t(numberOfParticipants.sample)",
+              "minimum": 0
             },
             "noLimit": {
               "type": "boolean",
@@ -133,11 +135,15 @@
     },
     "startYear": {
       "type": "integer",
-      "title": "t(study.start-year)"
+      "title": "t(study.start-year)",
+      "minimum": 1900,
+      "maximum": 2500
     },
     "endYear": {
       "type": "integer",
-      "title": "t(study.end-year)"
+      "title": "t(study.end-year)",
+      "minimum": 1900,
+      "maximum": 2500
     },
     "access": {
       "type": "object",

@@ -85,6 +85,14 @@
               "scope": "#/properties/_endYear",
               "options": {
                 "dense": true
+              },
+              "rules": {
+                "validation": [
+                  {
+                    "expr": "isEmpty(_startYear) || isEmpty(_endYear) || _endYear >= _startYear",
+                    "message": "t(global.messages.error.end-year-before-start-year)"
+                  }
+                ]
               }
             }
           ],
@@ -107,6 +115,14 @@
               "scope": "#/properties/_endMonth",
               "options": {
                 "dense": true
+              },
+              "rules": {
+                "validation": [
+                  {
+                    "expr": "isEmpty(_startMonth) || isEmpty(_endMonth) || _startYear != _endYear || _endMonth >= _startMonth",
+                    "message": "t(global.messages.error.end-date-before-start-date)"
+                  }
+                ]
               }
             }
           ],
@@ -146,6 +162,14 @@
                 "validationMessage": {
                   "invalidYMDate": "t(global.messages.error.invalid-ym-date)"
                 }
+              },
+              "rules": {
+                "validation": [
+                  {
+                    "expr": "isEmpty(_startDay) || isEmpty(_endDay) || _startYear != _endYear || _startMonth != _endMonth || _endDay >= _startDay",
+                    "message": "t(global.messages.error.end-date-before-start-date)"
+                  }
+                ]
               }
             }
           ],

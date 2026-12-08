@@ -3,11 +3,15 @@
   "properties": {
     "startYear": {
       "type": "integer",
-      "title": "t(study.start-year)"
+      "title": "t(study.start-year)",
+      "minimum": 1900,
+      "maximum": 2500
     },
     "endYear": {
       "type": "integer",
-      "title": "t(study.end-year)"
+      "title": "t(study.end-year)",
+      "minimum": 1900,
+      "maximum": 2500
     },
     "additionalInformation": {
       "type": "object",

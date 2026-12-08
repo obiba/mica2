@@ -11,8 +11,9 @@
           "type": "object",
           "properties": {
             "number": {
-              "type": "number",
-              "title": "t(numberOfParticipants.participants)"
+              "type": "integer",
+              "title": "t(numberOfParticipants.participants)",
+              "minimum": 0
             },
             "noLimit": {
               "type": "boolean",
@@ -27,8 +28,9 @@
           "type": "object",
           "properties": {
             "number": {
-              "type": "number",
-              "title": "t(numberOfParticipants.sample)"
+              "type": "integer",
+              "title": "t(numberOfParticipants.sample)",
+              "minimum": 0
             },
             "noLimit": {
               "type": "boolean",
@@ -175,11 +177,13 @@
         },
         "ageMin": {
           "type": "number",
-          "title": "t(population.ageMin)"
+          "title": "t(population.ageMin)",
+          "minimum": 0
         },
         "ageMax": {
           "type": "number",
-          "title": "t(population.ageMax)"
+          "title": "t(population.ageMax)",
+          "minimum": 0
         },
         "otherCriteria": {
           "type": "object",
