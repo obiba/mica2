@@ -15,6 +15,7 @@ import org.obiba.mica.core.domain.PersistableWithAttachments;
 import org.obiba.mica.core.service.GitService;
 import org.obiba.mica.file.Attachment;
 import org.obiba.mica.file.FileStoreService;
+import org.obiba.mica.web.rest.ContentDispositions;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
@@ -60,10 +61,10 @@ public class FileResource {
       attachment = persistable.findAttachmentById(fileId);
 
       return Response.ok(gitService.readFileHead(persistable, attachment.getId()))
-        .header("Content-Disposition", "attachment; filename=\"" + attachment.getName() + "\"").build();
+        .header("Content-Disposition", ContentDispositions.attachment(attachment.getName())).build();
     }
 
     return Response.ok(fileStoreService.getFile(attachment.getFileReference()))
-      .header("Content-Disposition", "attachment; filename=\"" + attachment.getName() + "\"").build();
+      .header("Content-Disposition", ContentDispositions.attachment(attachment.getName())).build();
   }
 }

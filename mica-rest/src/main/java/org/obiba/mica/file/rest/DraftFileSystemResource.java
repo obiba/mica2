@@ -30,6 +30,7 @@ import org.obiba.mica.file.Attachment;
 import org.obiba.mica.file.FileStoreService;
 import org.obiba.mica.file.service.TempFileService;
 import org.obiba.mica.web.model.Mica;
+import org.obiba.mica.web.rest.ContentDispositions;
 import org.springframework.stereotype.Component;
 
 import com.google.common.base.Strings;
@@ -61,7 +62,7 @@ public class DraftFileSystemResource extends AbstractFileSystemResource {
       String name = doZip(path);
 
       return Response.ok(tempFileService.getInputStreamFromFile(name))
-        .header("Content-Disposition", "attachment; filename=\"" + name + "\"").build();
+        .header("Content-Disposition", ContentDispositions.attachment(name)).build();
     }
   }
 
