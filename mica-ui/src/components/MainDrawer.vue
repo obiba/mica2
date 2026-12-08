@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="column no-wrap" style="min-height: 100%">
     <div v-if="authStore.isAuthenticated" class="q-mt-none q-mb-none q-pa-md">
       <span class="text-bold text-grey-6">{{ username }}</span>
     </div>
@@ -113,14 +113,16 @@
       </q-item>
       <q-item-label header>{{ t('other_links') }}</q-item-label>
       <EssentialLink v-for="link in essentialLinks" :key="link.title" v-bind="link" />
-      <q-item class="fixed-bottom text-caption">
-        <div>
-          {{ t('main.powered_by') }}
-          <a class="text-weight-bold" href="https://www.obiba.org/pages/products/mica2" target="_blank">OBiBa Mica</a>
-          <span class="q-ml-xs" style="font-size: smaller">{{ authStore.version }}</span>
-        </div>
-      </q-item>
     </q-list>
+    <!-- at the bottom of the drawer when there is room, below the last link when there is not -->
+    <q-space />
+    <q-item class="text-caption">
+      <div>
+        {{ t('main.powered_by') }}
+        <a class="text-weight-bold" href="https://www.obiba.org/pages/products/mica2" target="_blank">OBiBa Mica</a>
+        <span class="q-ml-xs" style="font-size: smaller">{{ authStore.version }}</span>
+      </div>
+    </q-item>
   </div>
 </template>
 
