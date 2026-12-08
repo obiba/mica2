@@ -169,12 +169,10 @@ newest compatible plugin by itself at startup, in a new folder of
 version into it: `site.properties` (for example, the default `localhost:9200`
 does not reach a container stack that needs `es8:9200` and its cluster name) and
 `elasticsearch.yml` if it was customized. Then restart Mica and rebuild the
-indices (Settings › Indexing › Rebuild all indices). Until the rebuild, sorting the
-administration lists by name fails: the documents are listed by ID with a "search
-index is not available" warning. To keep the case-sensitive order,
+indices (Settings › Indexing › Rebuild all indices). Until the rebuild, sorting stays
+case-sensitive. To keep the case-sensitive order,
 set `sort.caseInsensitive=false` in the plugin's `site.properties` and restart; no
-re-index is needed. The name sort of the administration lists does not follow this
-setting: it always ignores case and accents.
+re-index is needed.
 
 ### Rolling back
 

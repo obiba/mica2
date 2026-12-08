@@ -162,12 +162,11 @@ function setSearchField(field: string) {
   router.replace({ query });
 }
 
-/** the search query of the text restricted to the field, the localized fields in the UI language if configured */
+/** the search query of the text restricted to the field, the localized fields in the language of the sort */
 function documentsQuery(): string | undefined {
   const query = searchQuery(searchText.value);
   if (!query) return undefined;
-  const lang = systemStore.languages.includes(locale.value) ? locale.value : 'en';
-  return fieldQuery(query, searchField.value.value, searchField.value.localized, lang);
+  return fieldQuery(query, searchField.value.value, searchField.value.localized, sortLanguage.value);
 }
 
 const columns = computed(() => [
@@ -221,10 +220,10 @@ const sortLanguage = computed(() =>
   systemStore.languages.includes(locale.value) ? locale.value : (systemStore.languages[0] ?? 'en'),
 );
 
-/** the field of the search index a column sorts on, the project titles have no case-insensitive sort field yet */
+/** the field of the search index a column sorts on, the search plugin sorts on its case-insensitive sub-field if any */
 function sortField(sortBy: string | null | undefined): string {
   if (sortBy === 'name') {
-    return props.target.type === 'project' ? `title.${sortLanguage.value}` : `name.${sortLanguage.value}.sort`;
+    return props.target.type === 'project' ? `title.${sortLanguage.value}` : `name.${sortLanguage.value}`;
   }
   if (sortBy === 'lastUpdated') return 'lastModifiedDate';
   return 'id';

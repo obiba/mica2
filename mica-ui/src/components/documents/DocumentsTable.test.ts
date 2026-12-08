@@ -140,15 +140,15 @@ describe('DocumentsTable', () => {
     // English is not configured (fr, de): the first configured language
     await ask(wrapper, { sortBy: 'name', descending: true, page: 1 });
     // the sort keeps the current page
-    expect((await last()).params).toMatchObject({ sort: 'name.fr.sort', order: 'desc', from: 20 });
+    expect((await last()).params).toMatchObject({ sort: 'name.fr', order: 'desc', from: 20 });
     await (await last()).respond(ids(10, 21), 50);
 
     // the language changes the sort field: the current page is asked again
     useSystemStore().configuration = { languages: ['en', 'fr'] } as MicaConfigDto;
-    expect((await last()).params).toMatchObject({ sort: 'name.en.sort', from: 20 });
+    expect((await last()).params).toMatchObject({ sort: 'name.en', from: 20 });
     await (await last()).respond(ids(10, 21), 50);
     setLocale('fr');
-    expect((await last()).params).toMatchObject({ sort: 'name.fr.sort', from: 20 });
+    expect((await last()).params).toMatchObject({ sort: 'name.fr', from: 20 });
   });
 
   it('sorts the projects on their title, the last modified on the date', async () => {
