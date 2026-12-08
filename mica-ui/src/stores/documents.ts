@@ -98,8 +98,8 @@ export const useDocumentsStore = defineStore('documents', () => {
           published: false,
         };
       case 'individual-study':
-      case 'harmonization-study':
-        return {
+      case 'harmonization-study': {
+        const study: StudyDto = {
           name: [],
           acronym: [],
           objectives: [],
@@ -109,6 +109,10 @@ export const useDocumentsStore = defineStore('documents', () => {
           attributes: [],
           published: false,
         };
+        // the server makes a harmonization initiative only of a study that has an initiative
+        if (type === 'harmonization-study') study.initiative = { studyTables: [], harmonizationTables: [] };
+        return study;
+      }
       case 'collected-dataset':
       case 'harmonized-dataset':
         return { name: [], acronym: [], description: [], entityType: 'Participant', attributes: [], published: false };
