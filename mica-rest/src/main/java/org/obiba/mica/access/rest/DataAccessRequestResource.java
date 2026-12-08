@@ -66,6 +66,7 @@ import org.obiba.mica.security.event.ResourceDeletedEvent;
 import org.obiba.mica.security.service.SubjectAclService;
 import org.obiba.mica.web.model.Dtos;
 import org.obiba.mica.web.model.Mica;
+import org.obiba.mica.web.rest.ContentDispositions;
 import org.slf4j.Logger;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
@@ -411,7 +412,7 @@ public class DataAccessRequestResource extends DataAccessEntityResource<DataAcce
     if (!r.isPresent()) throw NoSuchEntityException.withId(Attachment.class, attachmentId);
 
     return Response.ok(fileStoreService.getFile(r.get().getFileReference()))
-      .header("Content-Disposition", "attachment; filename=\"" + r.get().getName() + "\"").build();
+      .header("Content-Disposition", ContentDispositions.attachment(r.get().getName())).build();
   }
 
   @POST
@@ -458,7 +459,7 @@ public class DataAccessRequestResource extends DataAccessEntityResource<DataAcce
     subjectAclService.checkPermission("/data-access-request", "VIEW", id);
     dataAccessRequestService.findById(id);
     return Response.ok(fileStoreService.getFile(attachmentId))
-      .header("Content-Disposition", "attachment; filename=\"" + attachmentName + "\"").build();
+      .header("Content-Disposition", ContentDispositions.attachment(attachmentName)).build();
   }
 
   @DELETE

@@ -39,6 +39,10 @@ import jakarta.inject.Inject;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -65,8 +69,9 @@ public class TempFilesResource {
     throws IOException, FileUploadException {
 
     if (file == null) throw new FileUploadException("Failed to extract file item from request");
-    validateFileExtension(fileDetails.getFileName());
-    TempFile tempFile = tempFileService.addTempFile(fileDetails.getFileName(), file);
+    String fileName = decodeFileName(fileDetails.getFileName());
+    validateFileExtension(fileName);
+    TempFile tempFile = tempFileService.addTempFile(fileName, file);
     URI location = uriInfo.getBaseUriBuilder().path(TempFilesResource.class).path(TempFilesResource.class, "file")
       .build(tempFile.getId());
     return Response.created(location).build();
@@ -84,6 +89,25 @@ public class TempFilesResource {
     TempFileResource tempFileResource = applicationContext.getBean(TempFileResource.class);
     tempFileResource.setId(id);
     return tempFileResource;
+  }
+
+  /**
+   * Jersey decodes the multipart part headers as ISO-8859-1, while browsers send the file name as UTF-8 bytes.
+   * Decode the name again as UTF-8. A name that is not valid UTF-8 once re-decoded, or that has characters
+   * outside ISO-8859-1, was not mis-decoded and is kept as received.
+   */
+  static String decodeFileName(String fileName) {
+    if (fileName == null) return null;
+    if (!StandardCharsets.ISO_8859_1.newEncoder().canEncode(fileName)) return fileName;
+    try {
+      return StandardCharsets.UTF_8.newDecoder()
+        .onMalformedInput(CodingErrorAction.REPORT)
+        .onUnmappableCharacter(CodingErrorAction.REPORT)
+        .decode(ByteBuffer.wrap(fileName.getBytes(StandardCharsets.ISO_8859_1)))
+        .toString();
+    } catch (CharacterCodingException e) {
+      return fileName;
+    }
   }
 
   private void validateFileExtension(String filename) {

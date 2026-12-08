@@ -51,6 +51,7 @@ import org.obiba.mica.micaConfig.service.helper.SchemaFormConfig;
 import org.obiba.mica.security.service.SubjectAclService;
 import org.obiba.mica.web.model.Dtos;
 import org.obiba.mica.web.model.Mica;
+import org.obiba.mica.web.rest.ContentDispositions;
 import org.slf4j.Logger;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
@@ -210,7 +211,7 @@ public class DataAccessPreliminaryResource extends DataAccessEntityResource<Data
     subjectAclService.checkPermission(getResourcePath(), "VIEW", id);
     getService().findById(id);
     return Response.ok(fileStoreService.getFile(attachmentId)).header("Content-Disposition",
-        "attachment; filename=\"" + attachmentName + "\"")
+        ContentDispositions.attachment(attachmentName))
       .build();
   }
 

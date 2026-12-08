@@ -26,7 +26,7 @@ import org.obiba.mica.file.support.FileMediaType;
 import org.obiba.mica.security.service.SubjectAclService;
 import org.obiba.mica.web.model.Dtos;
 import org.obiba.mica.web.model.Mica;
-import org.springframework.web.util.UriUtils;
+import org.obiba.mica.web.rest.ContentDispositions;
 
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
@@ -217,19 +217,18 @@ public abstract class AbstractFileSystemResource {
    * as an attachment otherwise. MIME sniffing is disabled in both cases.
    */
   protected Response buildFileResponse(Object entity, String filename, boolean inline) {
-    String uriEncodedFilename = UriUtils.encode(filename, "UTF-8");
     String mediaType = FileMediaType.type(Files.getFileExtension(filename));
     Response.ResponseBuilder builder = Response.ok(entity).header("X-Content-Type-Options", "nosniff");
 
     if (inline && mediaType != null && INLINE_SAFE_MEDIA_TYPES.contains(mediaType)) {
       return builder
-        .header("Content-Disposition", "inline; filename=\"" + uriEncodedFilename + "\"")
+        .header("Content-Disposition", ContentDispositions.inline(filename))
         .type(mediaType)
         .build();
     }
 
     return builder
-      .header("Content-Disposition", "attachment; filename*=UTF-8''" + uriEncodedFilename)
+      .header("Content-Disposition", ContentDispositions.attachment(filename))
       .build();
   }
 

@@ -23,6 +23,7 @@ import org.obiba.mica.file.TempFile;
 import org.obiba.mica.file.service.TempFileService;
 import org.obiba.mica.web.model.Dtos;
 import org.obiba.mica.web.model.Mica;
+import org.obiba.mica.web.rest.ContentDispositions;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
 
@@ -57,7 +58,7 @@ public class TempFileResource {
   public Response download() throws IOException {
     TempFile tempFile = tempFileService.getMetadata(id);
     return Response.ok(tempFileService.getContent(id))
-        .header("Content-Disposition", "attachment; filename=\"" + tempFile.getName() + "\"").build();
+        .header("Content-Disposition", ContentDispositions.attachment(tempFile.getName())).build();
   }
 
   @DELETE
