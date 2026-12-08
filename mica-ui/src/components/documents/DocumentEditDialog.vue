@@ -15,18 +15,26 @@
             :disable="saving"
             class="q-mb-md"
           />
-          <div v-if="withSchema" class="row items-center q-gutter-sm q-mb-md">
-            <span class="text-subtitle1">{{ t('dataset.data_schema') }} *</span>
-            <span v-if="schema">{{ schema.studyId }} - {{ sourceText(tableSource(schema)) }}</span>
-            <span v-else class="text-grey-7">{{ t('dataset.no_data_schema') }}</span>
-            <q-btn
-              color="primary"
-              :icon="schema ? 'edit' : 'add'"
-              :label="t(schema ? 'edit' : 'dataset.set_data_schema')"
-              size="sm"
-              :disable="saving"
-              @click="showSchema = true"
-            />
+          <div v-if="withSchema" class="q-mb-lg">
+            <div class="text-weight-bold">{{ t('dataset.data_schema') }} *</div>
+            <div class="text-hint q-mb-sm">{{ t('dataset.data_schema_info') }}</div>
+            <div class="row items-center q-gutter-sm">
+              <span v-if="schema">{{ schema.studyId }} - {{ sourceText(tableSource(schema)) }}</span>
+              <span v-else :class="schemaMissing ? 'text-negative' : 'text-grey-7'">
+                {{ t('dataset.no_data_schema') }}
+              </span>
+              <q-btn
+                color="primary"
+                :icon="schema ? 'edit' : 'add'"
+                :label="t(schema ? 'edit' : 'dataset.set_data_schema')"
+                size="sm"
+                :disable="saving"
+                @click="showSchema = true"
+              />
+            </div>
+            <div v-if="schemaMissing" class="text-negative text-caption q-mt-xs">
+              {{ t('dataset.data_schema_required') }}
+            </div>
             <dataset-table-dialog
               v-model="showSchema"
               mode="schema"
@@ -96,6 +104,8 @@ const logo = ref<AttachmentDto>();
 const withSchema = computed(() => !props.id && props.type === 'harmonized-dataset');
 const schema = ref<DatasetTable>();
 const showSchema = ref(false);
+/** told after a save attempt, until a schema is set */
+const schemaMissing = computed(() => invalid.value && withSchema.value && !schema.value);
 /** snapshot of what was loaded, for the dirty check */
 const snapshot = ref('');
 

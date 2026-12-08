@@ -396,6 +396,7 @@ export default {
     data_schema: 'Schéma de données',
     data_schema_info: "Les variables de référence du protocole d'harmonisation, d'une initiative d'harmonisation. Il s'agit d'un simple dictionnaire de données : aucune statistique sommaire n'est extraite.",
     no_data_schema: 'Aucun schéma de données.',
+    data_schema_required: 'Un schéma de données est requis.',
     set_data_schema: 'Définir le schéma de données',
     dce: 'Événement de collecte de données',
     project: 'Projet',

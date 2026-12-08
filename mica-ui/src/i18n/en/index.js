@@ -396,6 +396,7 @@ export default {
     data_schema: 'Data schema',
     data_schema_info: 'The reference variables of the harmonization protocol, from a harmonization initiative. This is a data dictionary only: no data summary statistics are extracted.',
     no_data_schema: 'No data schema.',
+    data_schema_required: 'A data schema is required.',
     set_data_schema: 'Set data schema',
     dce: 'Data collection event',
     project: 'Project',

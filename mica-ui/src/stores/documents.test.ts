@@ -68,6 +68,14 @@ describe('documents store', () => {
     expect(loaded.state).toEqual(state);
   });
 
+  it('makes a new harmonization initiative with an initiative, an individual study without', () => {
+    const store = useDocumentsStore();
+    expect(store.newDocument('harmonization-study')).toMatchObject({
+      initiative: { studyTables: [], harmonizationTables: [] },
+    });
+    expect(store.newDocument('individual-study')).not.toHaveProperty('initiative');
+  });
+
   it('creates and saves through the target paths', async () => {
     mocked.post.mockResolvedValueOnce({ headers: { location: 'http://x/ws/draft/collected-datasets/ds1' } });
     mocked.put.mockResolvedValueOnce({});
