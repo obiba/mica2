@@ -125,7 +125,7 @@ declare global {
   export type { Component, Slot, Slots, ComponentPublicInstance, ComputedRef, DirectiveBinding, ExtractDefaultPropTypes, ExtractPropTypes, ExtractPublicPropTypes, InjectionKey, PropType, Ref, ShallowRef, MaybeRef, MaybeRefOrGetter, VNode, WritableComputedRef } from 'vue'
   import('vue')
   // @ts-ignore
-  export type { DocumentDto, DocumentSummary, LoadedDocument } from './stores/documents'
+  export type { DocumentDto, DocumentSummary, LoadedDocument, DocumentsPageRequest, DocumentsPage } from './stores/documents'
   import('./stores/documents')
   // @ts-ignore
   export type { ClipboardCommand } from './stores/files'

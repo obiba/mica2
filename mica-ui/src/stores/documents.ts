@@ -32,20 +32,53 @@ export interface LoadedDocument {
   state: EntityStateDto | undefined;
 }
 
+/** a page of a documents list, as asked to the server */
+export interface DocumentsPageRequest {
+  query?: string | undefined;
+  from: number;
+  limit: number;
+  /** the field of the search index to sort on */
+  sort: string;
+  order: 'asc' | 'desc';
+  /** the state filter, all the documents if not given */
+  filter?: string | undefined;
+}
+
+/** a page of a documents list */
+export interface DocumentsPage {
+  list: DocumentSummary[];
+  /** the count of the documents of all the pages */
+  total: number;
+  /** listed from the database, the search engine having failed: no query nor sort applied, sorted by id */
+  degraded: boolean;
+}
+
+type ListResponse = DocumentSummary[] | Record<string, unknown>;
+
+/** the projects list is wrapped ({projects: [...], total}), the others are plain lists */
+function unwrap(target: DocumentTarget, data: ListResponse): DocumentSummary[] {
+  return Array.isArray(data) ? data : ((data[target.listKey ?? ''] as DocumentSummary[] | undefined) ?? []);
+}
+
 export const useDocumentsStore = defineStore('documents', () => {
-  /** the last list fetched of each document type */
-  const lists = ref<Partial<Record<DocumentType, DocumentSummary[]>>>({});
-  /** the types whose last list came from the database, the search engine having failed (no query nor sort applied) */
-  const degraded = ref<Partial<Record<DocumentType, boolean>>>({});
-
-  function listOf(type: DocumentType): DocumentSummary[] {
-    return lists.value[type] ?? [];
+  /** a page of the documents of the type, with the total count */
+  async function fetchPage(target: DocumentTarget, request: DocumentsPageRequest): Promise<DocumentsPage> {
+    const { query, filter, ...paging } = request;
+    const response = await api.get<ListResponse>(target.listPath, {
+      params: { ...target.listParams, ...(query ? { query } : {}), ...(filter ? { filter } : {}), ...paging },
+    });
+    const data = response.data;
+    const list = unwrap(target, data);
+    // the total is a header of the plain lists, a field of the wrapped one
+    const total = Number(Array.isArray(data) ? response.headers?.['x-total-count'] : data.total);
+    return {
+      list,
+      total: Number.isFinite(total) ? total : request.from + list.length,
+      degraded: response.headers?.['x-search-degraded'] === 'true',
+    };
   }
 
-  function isDegraded(type: DocumentType): boolean {
-    return degraded.value[type] ?? false;
-  }
-
+  /** the first documents of the type, for the selection dialogs */
   async function fetchDocuments(
     target: DocumentTarget,
     query?: string,
@@ -53,18 +86,11 @@ export const useDocumentsStore = defineStore('documents', () => {
     limit: number = 1000,
     order: string = 'asc',
     sort: string = 'id',
-  ) {
-    const response = await api.get<DocumentSummary[] | Record<string, unknown>>(target.listPath, {
+  ): Promise<DocumentSummary[]> {
+    const response = await api.get<ListResponse>(target.listPath, {
       params: { ...target.listParams, ...(query ? { query } : {}), from, limit, order, sort },
     });
-    const data = response.data;
-    // the projects list is wrapped ({projects: [...], total}), the others are plain lists
-    const list: DocumentSummary[] = Array.isArray(data)
-      ? data
-      : ((data[target.listKey ?? ''] as DocumentSummary[] | undefined) ?? []);
-    lists.value[target.type] = list;
-    degraded.value[target.type] = response.headers?.['x-search-degraded'] === 'true';
-    return list;
+    return unwrap(target, response.data);
   }
 
   async function fetchState(target: DocumentTarget): Promise<EntityStateDto | undefined> {
@@ -144,9 +170,7 @@ export const useDocumentsStore = defineStore('documents', () => {
   }
 
   return {
-    lists,
-    listOf,
-    isDegraded,
+    fetchPage,
     fetchDocuments,
     fetchDocument,
     fetchState,

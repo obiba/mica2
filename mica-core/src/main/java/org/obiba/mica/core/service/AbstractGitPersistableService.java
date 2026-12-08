@@ -163,6 +163,9 @@ public abstract class AbstractGitPersistableService<T extends EntityState, T1 ex
       case PUBLISHED:
         entities = repository.findAllPublishedIds();
         break;
+      case NOT_PUBLISHED:
+        entities = repository.findAllNotPublishedIds();
+        break;
       case UNDER_REVIEW:
         entities = repository.findAllByRevisionStatusIds(UNDER_REVIEW.toString());
         break;

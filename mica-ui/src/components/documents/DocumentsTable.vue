@@ -44,7 +44,7 @@
         </template>
       </q-input>
     </div>
-    <q-banner v-if="documentsStore.isDegraded(target.type)" dense rounded class="bg-warning text-dark q-mb-sm">
+    <q-banner v-if="degraded" dense rounded class="bg-warning text-dark q-mb-sm">
       <template #avatar><q-icon name="warning" /></template>
       {{ t('documents.search_degraded') }}
     </q-banner>
@@ -53,10 +53,11 @@
       v-model:pagination="pagination"
       :rows="rows"
       :columns="columns"
-      :sort-method="sortRows"
       :rows-per-page-options="ROWS_PER_PAGE"
       row-key="id"
       :loading="loading"
+      binary-state-sort
+      @request="onRequest"
     >
       <template v-slot:body-cell-id="props">
         <q-td key="id" :props="props">
@@ -89,13 +90,13 @@
 import type { QTableProps } from 'quasar';
 import DocumentStatusBadge from 'src/components/documents/DocumentStatusBadge.vue';
 import DataAccessRequestLink from 'src/components/projects/DataAccessRequestLink.vue';
-import { isStateFilter, matchesStateFilter, STATE_FILTERS, type StateFilter } from 'src/composables/useDocumentState';
+import { isStateFilter, STATE_FILTERS, type StateFilter } from 'src/composables/useDocumentState';
 import type { DocumentTarget } from 'src/composables/useDocumentTarget';
 import type { DocumentSummary } from 'src/stores/documents';
 import { ROWS_PER_PAGE } from 'src/utils/constants';
 import { getDateLabel } from 'src/utils/dates';
 import { notifyError } from 'src/utils/notify';
-import { fieldQuery, localized, searchQuery } from 'src/utils/persons';
+import { fieldQuery, searchQuery } from 'src/utils/persons';
 
 interface Props {
   /** the target of the type, the id is not used */
@@ -110,14 +111,14 @@ const route = useRoute();
 const router = useRouter();
 
 const loading = ref(false);
+/** the rows of the current page */
+const rows = ref<DocumentSummary[]>([]);
+/** the current page came from the database, the search engine having failed */
+const degraded = ref(false);
 
 /** the state filter, carried by the `status` route query so that the statistics summary can link here */
 const statusFilter = computed<StateFilter | undefined>(() =>
   isStateFilter(route.query.status) ? route.query.status : undefined,
-);
-
-const rows = computed(() =>
-  documentsStore.listOf(props.target.type).filter((row) => matchesStateFilter(row.state, statusFilter.value)),
 );
 
 function setStatusFilter(filter: StateFilter | undefined) {
@@ -161,12 +162,11 @@ function setSearchField(field: string) {
   router.replace({ query });
 }
 
-/** the search query of the text restricted to the field, the localized fields in the UI language if configured */
+/** the search query of the text restricted to the field, the localized fields in the language of the sort */
 function documentsQuery(): string | undefined {
   const query = searchQuery(searchText.value);
   if (!query) return undefined;
-  const lang = systemStore.languages.includes(locale.value) ? locale.value : 'en';
-  return fieldQuery(query, searchField.value.value, searchField.value.localized, lang);
+  return fieldQuery(query, searchField.value.value, searchField.value.localized, sortLanguage.value);
 }
 
 const columns = computed(() => [
@@ -205,48 +205,100 @@ const columns = computed(() => [
 
 type Pagination = NonNullable<QTableProps['pagination']>;
 
-/** the order the server lists the documents in */
+/** the first page in the order of the ids; `rowsNumber` keeps the table in server mode (paged and sorted by the server) */
 function defaultPagination(): Pagination {
-  return { sortBy: 'id', descending: false, page: 1, rowsPerPage: ROWS_PER_PAGE[0]! };
+  return { sortBy: 'id', descending: false, page: 1, rowsPerPage: ROWS_PER_PAGE[0]!, rowsNumber: 0 };
 }
 
 const pagination = ref<Pagination>(defaultPagination());
 
-/** the sort value of a row: the name in the UI language, the ISO date of the last update (sorts as a string) */
-function sortValue(row: DocumentSummary, sortBy: string): string {
-  if (sortBy === 'name') return localized(row.name ?? row.title, locale.value);
-  if (sortBy === 'lastUpdated') return row.timestamps?.lastUpdate ?? '';
-  return row.id ?? '';
+/**
+ * the language of the localized sort: the UI language if configured, else the first configured one, the search
+ * index having the sort fields of the configured languages only
+ */
+const sortLanguage = computed(() =>
+  systemStore.languages.includes(locale.value) ? locale.value : (systemStore.languages[0] ?? 'en'),
+);
+
+/** the field of the search index a column sorts on, the search plugin sorts on its case-insensitive sub-field if any */
+function sortField(sortBy: string | null | undefined): string {
+  if (sortBy === 'name') {
+    return props.target.type === 'project' ? `title.${sortLanguage.value}` : `name.${sortLanguage.value}`;
+  }
+  if (sortBy === 'lastUpdated') return 'lastModifiedDate';
+  return 'id';
 }
 
-/** the rows come sorted by id from the server, unless the search is degraded: the other sorts are done here */
-function sortRows(data: readonly DocumentSummary[], sortBy: string, descending: boolean): readonly DocumentSummary[] {
-  if (sortBy === 'id' && !descending && !documentsStore.isDegraded(props.target.type)) return data;
-  const sign = descending ? -1 : 1;
-  return [...data].sort(
-    (a, b) =>
-      sign * sortValue(a, sortBy).localeCompare(sortValue(b, sortBy), locale.value, { sensitivity: 'base' }) ||
-      (a.id ?? '').localeCompare(b.id ?? ''),
-  );
-}
+/** counts the requests, only the response of the latest one is applied */
+let lastRequest = 0;
 
-async function load() {
+/** loads the page, a page past the end (fewer documents than before) is replaced by the last page */
+async function request(next: Pagination) {
+  const current = ++lastRequest;
+  const { page = 1, rowsPerPage = ROWS_PER_PAGE[0]!, sortBy, descending } = next;
   loading.value = true;
   try {
-    await documentsStore.fetchDocuments(props.target, documentsQuery());
+    const result = await documentsStore.fetchPage(props.target, {
+      query: documentsQuery(),
+      from: (page - 1) * rowsPerPage,
+      limit: rowsPerPage,
+      sort: sortField(sortBy),
+      order: descending ? 'desc' : 'asc',
+      filter: statusFilter.value,
+    });
+    if (current !== lastRequest) return;
+    const lastPage = Math.max(1, Math.ceil(result.total / rowsPerPage));
+    if (result.list.length === 0 && page > lastPage) {
+      // never an empty page: still loading, the last page is asked instead
+      await request({ ...next, page: lastPage });
+      return;
+    }
+    rows.value = result.list;
+    degraded.value = result.degraded;
+    // the database lists by id whatever the sort asked
+    pagination.value = { ...next, rowsNumber: result.total, ...(result.degraded ? { sortBy: 'id' } : {}) };
   } catch (error) {
-    notifyError(error);
+    if (current === lastRequest) notifyError(error);
   } finally {
-    loading.value = false;
+    if (current === lastRequest) loading.value = false;
   }
 }
 
-watch([() => props.target.type, searchText, () => searchField.value.value], load, { immediate: true });
+/** a page, a sort or a page size asked by the table: a new sort keeps the current page */
+function onRequest({ pagination: next }: { pagination: Pagination }) {
+  const sorted = next.sortBy !== pagination.value.sortBy || next.descending !== pagination.value.descending;
+  void request(sorted ? { ...next, page: pagination.value.page ?? 1 } : next);
+}
 
-// the table is reused by the lists of all the document types, each one opens in the server order
+/** reloads the current page */
+function load() {
+  return request(pagination.value);
+}
+
+// a new type opens on its first page in the order of the ids, a new filter or search text on the first page, a new
+// search field (with a text) or language on the current page
 watch(
-  () => props.target.type,
-  () => (pagination.value = defaultPagination()),
+  () => ({
+    type: props.target.type,
+    status: statusFilter.value,
+    text: searchText.value,
+    query: documentsQuery(),
+    language: sortLanguage.value,
+  }),
+  (now, before) => {
+    if (!before || now.type !== before.type) {
+      rows.value = [];
+      degraded.value = false;
+      // the controls of the previous type are not kept, should the request fail or the user page before it answers
+      pagination.value = defaultPagination();
+      void request(pagination.value);
+    } else if (now.status !== before.status || now.text !== before.text) {
+      void request({ ...pagination.value, page: 1 });
+    } else if (now.query !== before.query || now.language !== before.language) {
+      void load();
+    }
+  },
+  { immediate: true },
 );
 
 defineExpose({ load });
