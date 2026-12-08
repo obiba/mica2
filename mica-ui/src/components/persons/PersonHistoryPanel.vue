@@ -16,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+import axios from 'axios';
 import type { GitCommitInfoDto, PersonDto } from 'src/models/Mica';
 import HistoryTable from 'src/components/history/HistoryTable.vue';
 import RevisionPanel from 'src/components/history/RevisionPanel.vue';
@@ -46,6 +47,8 @@ const {
 const viewed = ref<GitCommitInfoDto>();
 const revision = ref<PersonDto>();
 const loadingRevision = ref(false);
+/** the number of the last View clicked */
+let viewRequest = 0;
 
 const showDiff = ref(false);
 const diffLeft = ref<GitCommitInfoDto>();
@@ -53,6 +56,7 @@ const diffRight = ref<GitCommitInfoDto>();
 const diffWithPrevious = ref(false);
 const diff = ref<DocumentDiff>();
 const loadingDiff = ref(false);
+let diffRequest: AbortController | undefined;
 
 async function load() {
   const list = await fetchCommits();
@@ -62,13 +66,18 @@ async function load() {
 async function onView(commit: GitCommitInfoDto) {
   viewed.value = commit;
   loadingRevision.value = true;
+  const request = ++viewRequest;
+  // another View clicked meanwhile (even of the same revision): its response is the one to show
+  const stillViewed = () => viewRequest === request;
   try {
-    revision.value = await viewRevision(commit.commitId);
+    const loaded = await viewRevision(commit.commitId);
+    if (stillViewed()) revision.value = loaded;
   } catch (error) {
+    if (!stillViewed()) return;
     revision.value = undefined;
     notifyError(error);
   } finally {
-    loadingRevision.value = false;
+    if (stillViewed()) loadingRevision.value = false;
   }
 }
 
@@ -79,14 +88,26 @@ async function onDiff(left: GitCommitInfoDto, right: GitCommitInfoDto, withPrevi
   diff.value = undefined;
   showDiff.value = true;
   loadingDiff.value = true;
+  diffRequest?.abort();
+  const request = new AbortController();
+  diffRequest = request;
+  // another diff asked meanwhile: its rows are the ones to show
+  const stillAsked = () => diffRequest === request;
   try {
-    diff.value = await fetchDiff(left.commitId, right.commitId);
+    const loaded = await fetchDiff(left.commitId, right.commitId, request.signal);
+    if (stillAsked()) diff.value = loaded;
   } catch (error) {
-    notifyError(error);
+    if (stillAsked() && !axios.isCancel(error)) notifyError(error);
   } finally {
-    loadingDiff.value = false;
+    if (stillAsked()) loadingDiff.value = false;
   }
 }
+
+/** the diff still loading is cancelled when its dialog is closed or the page left (the loading bar stops) */
+watch(showDiff, (shown) => {
+  if (!shown) diffRequest?.abort();
+});
+onBeforeUnmount(() => diffRequest?.abort());
 
 watch(() => props.id, load, { immediate: true });
 </script>

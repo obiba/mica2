@@ -48,9 +48,11 @@ export function useDocumentHistory<T extends object>(
     return response.data;
   }
 
-  async function diff(leftCommitId: string, rightCommitId: string): Promise<DocumentDiff> {
+  /** `signal`: cancels the request (a large diff takes long), axios then rejects with a cancel error */
+  async function diff(leftCommitId: string, rightCommitId: string, signal: AbortSignal): Promise<DocumentDiff> {
     const response = await api.get<DocumentDiff>(`${path()}/_diff`, {
       params: { left: leftCommitId, right: rightCommitId, locale: locale.value },
+      signal,
     });
     return response.data;
   }

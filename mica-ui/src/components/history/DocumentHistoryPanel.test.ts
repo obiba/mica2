@@ -6,7 +6,9 @@ import { i18n } from 'src/boot/i18n';
 import type { DocumentType } from 'src/composables/useDocumentTarget';
 import { documentTarget } from 'src/composables/useDocumentTarget';
 import EntityJsonForm from 'src/components/forms/EntityJsonForm.vue';
+import DiffDialog from 'src/components/history/DiffDialog.vue';
 import HistoryTable from 'src/components/history/HistoryTable.vue';
+import RevisionPanel from 'src/components/history/RevisionPanel.vue';
 import StudyPopulationsPanel from 'src/components/studies/StudyPopulationsPanel.vue';
 import StudyTimeline from 'src/components/studies/StudyTimeline.vue';
 import DocumentHistoryPanel from './DocumentHistoryPanel.vue';
@@ -16,7 +18,12 @@ vi.mock('src/boot/api', () => ({
   toServerUrl: (path: string) => path,
 }));
 
+vi.mock('src/utils/notify', () => ({ notifyError: vi.fn(), notifySuccess: vi.fn() }));
+
+import axios from 'axios';
+import type { AxiosRequestConfig, GenericAbortSignal } from 'axios';
 import { api } from 'src/boot/api';
+import { notifyError } from 'src/utils/notify';
 
 const commits = [
   { commitId: 'c2aaaaaaaa', date: '2026-12-02T10:00:00Z', author: 'admin' },
@@ -154,6 +161,106 @@ describe('DocumentHistoryPanel', () => {
     expect(panel.props('dceId')).toBe('d1');
     expect(parts(wrapper)[1]?.props('unelevated')).toBe(true);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
+  });
+
+  it('shows the last revision viewed when an earlier one is slower to load', async () => {
+    const wrapper = mountPanel('individual-study');
+    await flushPromises();
+    let resolveSlow: (value: { data: object }) => void = () => {};
+    vi.mocked(api.get).mockImplementationOnce(
+      () => new Promise<{ data: object }>((resolve) => (resolveSlow = resolve)),
+    );
+
+    // view the first revision (slow), then the latest one before the first has loaded
+    wrapper.getComponent(HistoryTable).vm.$emit('view', commits[1]);
+    await view(wrapper, 0);
+    resolveSlow({ data: revisions.c1aaaaaaaa as object });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Revision c2aaaaaa');
+    expect(parts(wrapper).map((button) => button.props('label'))).toEqual(['Study', 'Populations (2)']);
+    await showPopulations(wrapper);
+    expect(wrapper.getComponent(StudyPopulationsPanel).props('study')).toEqual(revisions.c2aaaaaaaa);
+  });
+
+  it('waits for the last View of a revision viewed twice, an earlier failure of it ignored', async () => {
+    const wrapper = mountPanel('individual-study');
+    await flushPromises();
+    let rejectFirst: (error: Error) => void = () => {};
+    let resolveLast: (value: { data: object }) => void = () => {};
+    vi.mocked(api.get)
+      .mockImplementationOnce(() => new Promise<{ data: object }>((_resolve, reject) => (rejectFirst = reject)))
+      .mockImplementationOnce(() => Promise.resolve({ data: revisions.c2aaaaaaaa as object }))
+      .mockImplementationOnce(() => new Promise<{ data: object }>((resolve) => (resolveLast = resolve)));
+    vi.mocked(notifyError).mockClear();
+
+    // view the first revision (slow), the latest one, then the first one again (slow)
+    const table = wrapper.getComponent(HistoryTable);
+    table.vm.$emit('view', commits[1]);
+    table.vm.$emit('view', commits[0]);
+    table.vm.$emit('view', commits[1]);
+    await flushPromises();
+    rejectFirst(new Error('first view failed'));
+    await flushPromises();
+
+    expect(notifyError).not.toHaveBeenCalled();
+    expect(wrapper.getComponent(RevisionPanel).props('loading')).toBe(true);
+
+    resolveLast({ data: revisions.c1aaaaaaaa as object });
+    await flushPromises();
+    expect(wrapper.getComponent(RevisionPanel).props('loading')).toBe(false);
+    expect(wrapper.text()).toContain('Revision c1aaaaaa');
+    expect(parts(wrapper).map((button) => button.props('label'))).toEqual(['Study', 'Populations (0)']);
+  });
+
+  it('shows the last diff asked when an earlier one is slower to load', async () => {
+    const wrapper = mountPanel('individual-study');
+    await flushPromises();
+    const slowDiff = { onlyLeft: {}, differing: { name: ['Name', 'A', 'B'] }, onlyRight: {} };
+    const fastDiff = { onlyLeft: {}, differing: {}, onlyRight: { acronym: ['Acronym', 'X'] } };
+    let resolveSlow: (value: { data: object }) => void = () => {};
+    vi.mocked(api.get)
+      .mockImplementationOnce(() => new Promise<{ data: object }>((resolve) => (resolveSlow = resolve)))
+      .mockImplementationOnce(() => Promise.resolve({ data: fastDiff }));
+
+    // ask a diff (slow), then another one before the first has loaded
+    const table = wrapper.getComponent(HistoryTable);
+    table.vm.$emit('diff', commits[0], commits[1], true);
+    table.vm.$emit('diff', commits[1], commits[0], false);
+    await flushPromises();
+    resolveSlow({ data: slowDiff });
+    await flushPromises();
+
+    const dialog = wrapper.getComponent(DiffDialog);
+    expect(dialog.props('left')).toEqual(commits[1]);
+    expect(dialog.props('diff')).toEqual(fastDiff);
+    expect(dialog.props('loading')).toBe(false);
+  });
+
+  it('cancels the diff still loading when its dialog is closed, without an error', async () => {
+    const wrapper = mountPanel('individual-study');
+    await flushPromises();
+    let signal: GenericAbortSignal | undefined;
+    // as axios: a cancelled request rejects with a cancel error
+    vi.mocked(api.get).mockImplementationOnce(
+      (_url: string, config?: AxiosRequestConfig) =>
+        new Promise<{ data: object }>((_resolve, reject) => {
+          signal = config?.signal;
+          signal?.addEventListener?.('abort', () => reject(new axios.CanceledError()));
+        }),
+    );
+    vi.mocked(notifyError).mockClear();
+
+    wrapper.getComponent(HistoryTable).vm.$emit('diff', commits[0], commits[1], true);
+    await flushPromises();
+    const dialog = wrapper.getComponent(DiffDialog);
+    expect(dialog.props('loading')).toBe(true);
+
+    dialog.vm.$emit('update:modelValue', false);
+    await flushPromises();
+    expect(signal?.aborted).toBe(true);
+    expect(dialog.props('loading')).toBe(false);
+    expect(notifyError).not.toHaveBeenCalled();
   });
 
   it('shows neither populations, timeline nor buttons for an initiative (its page has no populations tab)', async () => {
