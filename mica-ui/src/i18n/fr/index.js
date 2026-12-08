@@ -438,7 +438,6 @@ export default {
     add_help: "Sélectionner les vocabulaires, dans une ou plusieurs taxonomies, qui décrivent les concepts couverts par l'étude.",
     filter: 'Filtrer par nom, titre ou description',
     no_match: 'Aucune taxonomie ou vocabulaire correspondant.',
-    terms_count: 'aucun terme | 1 terme | {count} termes',
     annotated: 'déjà annoté',
     annotate: 'Annoter | Annoter ({count}) | Annoter ({count})',
     none: "Il n'y a pas d'annotations.",
