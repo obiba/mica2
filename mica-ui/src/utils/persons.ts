@@ -56,6 +56,11 @@ export function fullName(person: PersonDto | undefined): string {
   return `${person?.firstName ?? ''} ${person?.lastName ?? ''}`.trim();
 }
 
+/** the full name after the professional title, if any; for display only, not to sort or compare persons */
+export function titledName(person: PersonDto | undefined): string {
+  return `${person?.title?.trim() ?? ''} ${fullName(person)}`.trim();
+}
+
 /** the form model of a person: the localized strings as `{lang: value}`, the country as its ISO code */
 export function toPersonModel(person: PersonDto): FormModel {
   const model: FormModel = {};

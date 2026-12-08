@@ -13,6 +13,7 @@ import {
   noMembershipsQuery,
   personOrigin,
   searchQuery,
+  titledName,
   toPersonModel,
   withMemberships,
 } from './persons';
@@ -229,5 +230,18 @@ describe('noMembershipsQuery', () => {
     expect(noMembershipsQuery(undefined)).toBe(none);
     expect(noMembershipsQuery('')).toBe(none);
     expect(noMembershipsQuery('doe* john*')).toBe(`(doe* john*) AND ${none}`);
+  });
+});
+
+describe('titledName', () => {
+  const jane: PersonDto = { firstName: 'Jane', lastName: 'Doe', studyMemberships: [], networkMemberships: [] };
+
+  it('puts the title, when there is one, before the full name', () => {
+    expect(titledName({ ...jane, title: 'Dr.' })).toBe('Dr. Jane Doe');
+    expect(titledName({ ...jane, title: ' Dr. ' })).toBe('Dr. Jane Doe');
+    expect(titledName({ ...jane, title: '' })).toBe('Jane Doe');
+    expect(titledName(jane)).toBe('Jane Doe');
+    expect(titledName({ lastName: 'Doe', title: 'Pr', studyMemberships: [], networkMemberships: [] })).toBe('Pr Doe');
+    expect(titledName(undefined)).toBe('');
   });
 });
