@@ -66,6 +66,31 @@ describe('EntityJsonForm', () => {
     expect(form.validate()).toBe(true);
   });
 
+  it('opens the links to other sites in a new tab, not in place of the form', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const wrapper = mountForm({ modelValue: {} });
+    await flushPromises();
+    // a link of a form text, as rendered: without its target attribute
+    const click = (href: string) => {
+      const link = document.createElement('a');
+      link.href = href;
+      link.innerHTML = '<strong>link</strong>';
+      wrapper.element.appendChild(link);
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      link.firstElementChild!.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(click('https://www.maelstrom-research.org/')).toBe(true);
+    expect(open).toHaveBeenCalledWith('https://www.maelstrom-research.org/', '_blank', 'noopener');
+
+    open.mockClear();
+    expect(click(`${window.location.origin}/admin/`)).toBe(false);
+    expect(click('mailto:info@example.org')).toBe(false);
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
   it('renders read-only without inputs to edit', async () => {
     const wrapper = mountForm({ modelValue: { website: 'x', _name: { en: 'Net' } }, readonly: true });
     await flushPromises();
