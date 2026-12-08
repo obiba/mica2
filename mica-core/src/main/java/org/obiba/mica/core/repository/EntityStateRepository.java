@@ -28,6 +28,10 @@ public interface EntityStateRepository<T extends EntityState> extends MongoRepos
   @Query(value = "{ publishedTag : { $exists: true } }", fields = "{_id : 1}")
   List<T> findAllPublishedIds();
 
+  /** the complement of {@link #findAllPublishedIds()}: a null published tag is not published either */
+  @Query(value = "{ publishedTag : null }", fields = "{_id : 1}")
+  List<T> findAllNotPublishedIds();
+
   @Query(value = "{$and: [{ revisionsAhead : { $gt: 0 } }, { publishedTag : { $exists: true } }]}", fields = "{_id : 1}")
   List<T> findAllInEditionIds();
 

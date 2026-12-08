@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EntityStateDto } from 'src/models/Mica';
-import { isStateFilter, matchesStateFilter, useDocumentState } from './useDocumentState';
+import { isStateFilter, useDocumentState } from './useDocumentState';
 
 function state(overrides: Partial<EntityStateDto> = {}): EntityStateDto {
   return {
@@ -79,36 +79,7 @@ describe('useDocumentState', () => {
   });
 });
 
-describe('matchesStateFilter', () => {
-  const published = state({ publishedTag: '1' });
-  const inEdition = state({ publishedTag: '1', revisionsAhead: 2 });
-  const underReview = state({ revisionStatus: 'UNDER_REVIEW' });
-  const deleted = state({ publishedTag: '1', revisionStatus: 'DELETED' });
-
-  it('matches everything without a filter', () => {
-    expect(matchesStateFilter(undefined, undefined)).toBe(true);
-    expect(matchesStateFilter(published, undefined)).toBe(true);
-  });
-
-  it('filters on the publication', () => {
-    expect(matchesStateFilter(published, 'PUBLISHED')).toBe(true);
-    expect(matchesStateFilter(state(), 'PUBLISHED')).toBe(false);
-    expect(matchesStateFilter(undefined, 'NOT_PUBLISHED')).toBe(true);
-    expect(matchesStateFilter(published, 'NOT_PUBLISHED')).toBe(false);
-  });
-
-  it('filters the published documents with a draft ahead', () => {
-    expect(matchesStateFilter(inEdition, 'IN_EDITION')).toBe(true);
-    expect(matchesStateFilter(published, 'IN_EDITION')).toBe(false);
-    expect(matchesStateFilter(state({ revisionsAhead: 3 }), 'IN_EDITION')).toBe(false);
-  });
-
-  it('filters on the revision status', () => {
-    expect(matchesStateFilter(underReview, 'UNDER_REVIEW')).toBe(true);
-    expect(matchesStateFilter(deleted, 'UNDER_REVIEW')).toBe(false);
-    expect(matchesStateFilter(deleted, 'TO_DELETE')).toBe(true);
-  });
-
+describe('isStateFilter', () => {
   it('recognizes the filter values', () => {
     expect(isStateFilter('PUBLISHED')).toBe(true);
     expect(isStateFilter('ALL')).toBe(false);

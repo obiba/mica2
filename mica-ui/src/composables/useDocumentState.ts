@@ -72,21 +72,3 @@ export type StateFilter = (typeof STATE_FILTERS)[number];
 export function isStateFilter(value: unknown): value is StateFilter {
   return typeof value === 'string' && (STATE_FILTERS as readonly string[]).includes(value);
 }
-
-/** whether a document state matches a list filter, `IN_EDITION` being published with a draft ahead */
-export function matchesStateFilter(state: EntityStateDto | undefined, filter: StateFilter | undefined): boolean {
-  if (!filter) return true;
-  const published = state?.publishedTag !== undefined;
-  switch (filter) {
-    case 'PUBLISHED':
-      return published;
-    case 'NOT_PUBLISHED':
-      return !published;
-    case 'IN_EDITION':
-      return published && (state?.revisionsAhead ?? 0) > 0;
-    case 'UNDER_REVIEW':
-      return state?.revisionStatus === UNDER_REVIEW;
-    case 'TO_DELETE':
-      return state?.revisionStatus === DELETED;
-  }
-}

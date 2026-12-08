@@ -17,38 +17,85 @@ beforeEach(() => {
 });
 
 describe('documents store', () => {
-  it('lists the documents from the list path of the type', async () => {
+  it('lists the first documents from the list path of the type', async () => {
     mocked.get.mockResolvedValueOnce({ data: [{ id: 'a' }] });
-    const store = useDocumentsStore();
-    await store.fetchDocuments(documentTarget('individual-study', ''));
+    const list = await useDocumentsStore().fetchDocuments(documentTarget('individual-study', ''));
     expect(mocked.get).toHaveBeenCalledWith('/draft/study-states', {
       params: { type: 'individual-study', from: 0, limit: 1000, order: 'asc', sort: 'id' },
     });
-    expect(store.listOf('individual-study')).toEqual([{ id: 'a' }]);
-    expect(store.listOf('network')).toEqual([]);
-  });
-
-  it('tells when the list comes from the database, the search engine having failed', async () => {
-    mocked.get.mockResolvedValueOnce({ data: [{ id: 'a' }], headers: { 'x-search-degraded': 'true' } });
-    mocked.get.mockResolvedValueOnce({ data: [{ id: 'a' }], headers: {} });
-    const store = useDocumentsStore();
-    await store.fetchDocuments(documentTarget('network', ''));
-    expect(store.isDegraded('network')).toBe(true);
-    expect(store.isDegraded('project')).toBe(false);
-    await store.fetchDocuments(documentTarget('network', ''));
-    expect(store.isDegraded('network')).toBe(false);
+    expect(list).toEqual([{ id: 'a' }]);
   });
 
   it('unwraps the projects list', async () => {
     const request = { id: 'dar1', status: 'APPROVED', viewable: true };
     mocked.get.mockResolvedValueOnce({ data: { from: 0, limit: 1000, total: 1, projects: [{ id: 'p1', request }] } });
-    const store = useDocumentsStore();
-    const list = await store.fetchDocuments(documentTarget('project', ''));
+    const list = await useDocumentsStore().fetchDocuments(documentTarget('project', ''));
     expect(mocked.get).toHaveBeenCalledWith('/draft/projects', {
       params: { from: 0, limit: 1000, order: 'asc', sort: 'id' },
     });
     expect(list).toEqual([{ id: 'p1', request }]);
-    expect(store.listOf('project')).toEqual(list);
+  });
+
+  it('fetches a page with the total of the header', async () => {
+    mocked.get.mockResolvedValueOnce({ data: [{ id: 'a' }], headers: { 'x-total-count': '1234' } });
+    const page = await useDocumentsStore().fetchPage(documentTarget('harmonization-study', ''), {
+      query: 'name.en:x*',
+      from: 20,
+      limit: 10,
+      sort: 'name.en.sort',
+      order: 'desc',
+      filter: 'NOT_PUBLISHED',
+    });
+    expect(mocked.get).toHaveBeenCalledWith('/draft/study-states', {
+      params: {
+        type: 'harmonization-study',
+        query: 'name.en:x*',
+        filter: 'NOT_PUBLISHED',
+        from: 20,
+        limit: 10,
+        sort: 'name.en.sort',
+        order: 'desc',
+      },
+    });
+    expect(page).toEqual({ list: [{ id: 'a' }], total: 1234, degraded: false });
+  });
+
+  it('fetches a page without query nor filter when not given', async () => {
+    mocked.get.mockResolvedValueOnce({ data: [], headers: { 'x-total-count': '0' } });
+    await useDocumentsStore().fetchPage(documentTarget('network', ''), {
+      from: 0,
+      limit: 10,
+      sort: 'id',
+      order: 'asc',
+    });
+    expect(mocked.get).toHaveBeenCalledWith('/draft/networks', {
+      params: { from: 0, limit: 10, sort: 'id', order: 'asc' },
+    });
+  });
+
+  it('fetches a page of projects with the total of the body', async () => {
+    mocked.get.mockResolvedValueOnce({ data: { from: 10, limit: 10, total: 15, projects: [{ id: 'p11' }] } });
+    const page = await useDocumentsStore().fetchPage(documentTarget('project', ''), {
+      from: 10,
+      limit: 10,
+      sort: 'title.en',
+      order: 'asc',
+    });
+    expect(page).toEqual({ list: [{ id: 'p11' }], total: 15, degraded: false });
+  });
+
+  it('tells when the page comes from the database, the search engine having failed', async () => {
+    mocked.get.mockResolvedValueOnce({
+      data: [{ id: 'a' }],
+      headers: { 'x-total-count': '1', 'x-search-degraded': 'true' },
+    });
+    const page = await useDocumentsStore().fetchPage(documentTarget('network', ''), {
+      from: 0,
+      limit: 10,
+      sort: 'name.en.sort',
+      order: 'asc',
+    });
+    expect(page.degraded).toBe(true);
   });
 
   it('reads the state from the document when it carries it', async () => {

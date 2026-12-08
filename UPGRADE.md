@@ -163,11 +163,18 @@ creator's entry and check the files option.
 
 **Case-insensitive sorting.** With the Elasticsearch search plugin
 (`mica-search-es8`) 2.1.0 or later, names and acronyms of networks, studies and
-datasets, and variable names, sort ignoring case and accents. Update the plugin,
-restart Mica, then rebuild the indices (Settings › Indexing › Rebuild all
-indices). Until then, sorting stays case-sensitive. To keep the case-sensitive order,
+datasets, and variable names, sort ignoring case and accents. Mica installs the
+newest compatible plugin by itself at startup, in a new folder of
+`$MICA_HOME/plugins` with the default settings. Copy the settings of the previous
+version into it: `site.properties` (for example, the default `localhost:9200`
+does not reach a container stack that needs `es8:9200` and its cluster name) and
+`elasticsearch.yml` if it was customized. Then restart Mica and rebuild the
+indices (Settings › Indexing › Rebuild all indices). Until the rebuild, sorting the
+administration lists by name fails: the documents are listed by ID with a "search
+index is not available" warning. To keep the case-sensitive order,
 set `sort.caseInsensitive=false` in the plugin's `site.properties` and restart; no
-re-index is needed.
+re-index is needed. The name sort of the administration lists does not follow this
+setting: it always ignores case and accents.
 
 ### Rolling back
 
