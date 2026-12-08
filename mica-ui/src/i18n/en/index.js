@@ -540,6 +540,12 @@ export default {
       UNDER_REVIEW: 'Under review',
       DELETED: 'Deleted',
     },
+    // the status menu entries: moves to a status, not the status itself
+    to_status: {
+      DRAFT: 'To Draft',
+      UNDER_REVIEW: 'To Under Review',
+      DELETED: 'To Deleted',
+    },
   },
   history: {
     title: 'History',

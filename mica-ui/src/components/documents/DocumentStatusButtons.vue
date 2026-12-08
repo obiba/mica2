@@ -38,7 +38,7 @@
     <q-list dense>
       <q-item v-if="canGoToDraft" clickable v-close-popup @click="emit('action', { type: 'status', status: DRAFT })">
         <q-item-section avatar><q-icon name="arrow_back" /></q-item-section>
-        <q-item-section>{{ t('publish.status.DRAFT') }}</q-item-section>
+        <q-item-section>{{ t('publish.to_status.DRAFT') }}</q-item-section>
       </q-item>
       <q-item
         v-if="canGoToUnderReview"
@@ -47,11 +47,11 @@
         @click="emit('action', { type: 'status', status: UNDER_REVIEW })"
       >
         <q-item-section avatar><q-icon name="arrow_forward" /></q-item-section>
-        <q-item-section>{{ t('publish.status.UNDER_REVIEW') }}</q-item-section>
+        <q-item-section>{{ t('publish.to_status.UNDER_REVIEW') }}</q-item-section>
       </q-item>
       <q-item v-if="canGoToDeleted" clickable v-close-popup @click="emit('action', { type: 'status', status: DELETED })">
         <q-item-section avatar><q-icon name="arrow_forward" /></q-item-section>
-        <q-item-section>{{ t('publish.status.DELETED') }}</q-item-section>
+        <q-item-section>{{ t('publish.to_status.DELETED') }}</q-item-section>
       </q-item>
     </q-list>
   </q-btn-dropdown>

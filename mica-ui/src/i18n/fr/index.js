@@ -540,6 +540,12 @@ export default {
       UNDER_REVIEW: 'En révision',
       DELETED: 'Supprimé',
     },
+    // the status menu entries: moves to a status, not the status itself
+    to_status: {
+      DRAFT: 'Passer en brouillon',
+      UNDER_REVIEW: 'Passer en révision',
+      DELETED: 'Marquer comme supprimé',
+    },
   },
   history: {
     title: 'Historique',
