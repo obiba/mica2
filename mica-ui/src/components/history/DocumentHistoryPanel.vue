@@ -52,7 +52,7 @@
           <entity-json-form :model-value="revisionModel" :form-path="target.formPath" readonly />
           <!-- the timeline of the revision, as under the study form of the View tab -->
           <div v-if="revisionStudy && hasTimeline(revisionStudy.populations)" class="q-mt-lg">
-            <div class="text-h6 q-mb-sm">{{ t('study.timeline') }}</div>
+            <div class="text-h5 q-mb-sm">{{ t('study.timeline') }}</div>
             <study-timeline
               :populations="revisionStudy.populations"
               @select="(event) => onRevisionTimelineSelect(event.populationId, event.dceId)"
