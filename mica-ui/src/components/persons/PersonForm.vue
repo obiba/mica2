@@ -53,7 +53,10 @@ const control = (path: string) => ({
 const column = (title: string, paths: string[]) => ({
   type: 'VerticalLayout',
   options: { class: 'col-12 col-md-6' },
-  elements: [{ type: 'Label', text: `<h6>${t(`persons.${title}`)}</h6>` }, ...paths.map(control)],
+  elements: [
+    { type: 'Label', text: t(`persons.${title}`), options: { class: 'text-h6 q-mb-md' } },
+    ...paths.map(control),
+  ],
 });
 
 const schema = computed(() => ({
