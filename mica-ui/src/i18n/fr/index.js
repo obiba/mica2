@@ -17,7 +17,15 @@ export default {
   },
   dashboard: {
     title: 'Tableau de bord',
-    info: 'Documents par statut de publication et de révision.',
+    info: 'Statut des documents du catalogue.',
+    signed_in_as: 'Connecté en tant que',
+    roles: {
+      administrator: 'Administrateur',
+      reviewer: 'Réviseur',
+      editor: 'Éditeur',
+      data_access_officer: "Agent d'accès aux données",
+      user: 'Utilisateur',
+    },
   },
   logo: 'Logo',
   networks: {

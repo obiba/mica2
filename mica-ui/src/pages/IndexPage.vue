@@ -9,7 +9,14 @@
       <div class="row items-start">
         <div class="col">
           <div class="text-h5 q-mb-sm">{{ t('dashboard.title') }}</div>
-          <div class="text-grey-8 q-mb-lg">{{ t('dashboard.info') }}</div>
+          <div class="text-grey-8 q-mb-lg">
+            {{ t('dashboard.info') }}
+            <template v-if="authStore.session">
+              {{ t('dashboard.signed_in_as') }}
+              <span class="text-weight-bold">{{ authStore.session.username }}</span
+              ><template v-if="role"> ({{ role }})</template>.
+            </template>
+          </div>
         </div>
         <div v-if="!failed" class="col-auto text-right">
           <q-btn
@@ -78,8 +85,25 @@ const DASHBOARD_ROWS: MetricsType[][] = [
   ['HarmonizationStudy', 'HarmonizationDataset'],
 ];
 
+/** the Mica roles of a session, from the most to the least privileged */
+const ROLES: Record<string, string> = {
+  'mica-administrator': 'administrator',
+  'mica-reviewer': 'reviewer',
+  'mica-editor': 'editor',
+  'mica-data-access-officer': 'data_access_officer',
+  'mica-user': 'user',
+};
+
 const { t } = useI18n();
+const authStore = useAuthStore();
 const { loading, failed, metrics, refreshedAt, load } = useContentMetrics();
+
+/** the label of the most privileged role of the signed-in user, if any */
+const role = computed(() => {
+  const roles = authStore.session?.roles ?? [];
+  const key = Object.keys(ROLES).find((name) => roles.includes(name));
+  return key ? t(`dashboard.roles.${ROLES[key]}`) : undefined;
+});
 
 /** the metrics of the dashboard types, by row: the types disabled in the config are not served, empty rows dropped */
 const rows = computed(() =>

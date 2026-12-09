@@ -17,7 +17,15 @@ export default {
   },
   dashboard: {
     title: 'Dashboard',
-    info: 'Documents by publication and revision status.',
+    info: 'Status of the catalogue documents.',
+    signed_in_as: 'Signed in as',
+    roles: {
+      administrator: 'Administrator',
+      reviewer: 'Reviewer',
+      editor: 'Editor',
+      data_access_officer: 'Data access officer',
+      user: 'User',
+    },
   },
   logo: 'Logo',
   networks: {
