@@ -24,9 +24,9 @@
         :published="published"
         :in-edition="counts.in_edition ?? 0"
         :list-route="listRoute"
-        class="q-mt-md"
+        class="q-mt-sm"
       />
-      <div class="row q-gutter-xs q-mt-md">
+      <div class="row q-gutter-xs q-mt-sm">
         <q-chip
           v-for="chip in statusChips"
           :key="chip.key"
@@ -42,7 +42,7 @@
           <span class="text-weight-medium q-ml-xs">{{ formatNumber(chip.value) }}</span>
         </q-chip>
       </div>
-      <q-separator v-if="showFiles || showVariables" class="q-my-md" />
+      <q-separator v-if="showFiles || showVariables" class="q-my-sm" />
       <div v-if="showFiles || showVariables" class="row q-col-gutter-md">
         <stat-tile
           v-if="showFiles"
