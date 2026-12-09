@@ -2,7 +2,15 @@
   <div class="stat-tile">
     <div class="text-caption text-grey-7 ellipsis">{{ label }}</div>
     <div class="text-subtitle1 text-weight-medium">
-      <a v-if="href" :href="href" class="stat-link" :title="t('config.statistics.view_search')">{{ formatted }}</a>
+      <a
+        v-if="href"
+        :href="href"
+        target="_blank"
+        rel="noopener"
+        class="stat-link"
+        :title="t('config.statistics.view_search')"
+        >{{ formatted }}<q-icon name="open_in_new" size="xs" class="q-ml-xs"
+      /></a>
       <router-link v-else-if="to" :to="to" class="stat-link" :title="t('config.statistics.view_list')">{{
         formatted
       }}</router-link>
@@ -23,7 +31,7 @@ const props = defineProps<{
   secondary?: number | undefined;
   /** an in-app route */
   to?: string | undefined;
-  /** an external page (portal search) */
+  /** an external page (portal search), opened in a new tab */
   href?: string | undefined;
 }>();
 

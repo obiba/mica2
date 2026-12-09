@@ -8,23 +8,16 @@
           <span v-else>{{ title }}</span>
         </div>
         <q-space />
-        <index-health-chip
-          v-if="!hideIndexHealth && metrics.notIndexed !== undefined"
-          :count="metrics.notIndexed"
-          @click="emit('index', metrics.type)"
-        />
+        <index-health-chip v-if="showIndexHealth" :count="metrics.notIndexed ?? 0" @click="onIndexHealth" />
       </div>
     </q-card-section>
     <q-card-section>
       <div class="row items-baseline no-wrap">
-        <a v-if="publishedUrl" :href="publishedUrl" class="hero-number" :title="t('config.statistics.view_search')">
-          {{ formatNumber(published) }}
-        </a>
-        <span v-else class="hero-number">{{ formatNumber(published) }}</span>
-        <div class="q-ml-sm text-grey-7">
-          <div class="text-caption text-uppercase">{{ t('config.statistics.published') }}</div>
-          <div class="text-caption">{{ t('config.statistics.of_total', { total: formatNumber(total) }) }}</div>
-        </div>
+        <router-link v-if="allRoute" :to="allRoute" class="hero-number" :title="t('config.statistics.view_list')">
+          {{ formatNumber(total) }}
+        </router-link>
+        <span v-else class="hero-number">{{ formatNumber(total) }}</span>
+        <div class="q-ml-sm text-caption text-uppercase text-grey-7">{{ t('config.statistics.documents') }}</div>
       </div>
       <publication-bar
         :total="total"
@@ -49,10 +42,10 @@
           <span class="text-weight-medium q-ml-xs">{{ formatNumber(chip.value) }}</span>
         </q-chip>
       </div>
-      <q-separator class="q-my-md" />
-      <div class="row q-col-gutter-md">
+      <q-separator v-if="showFiles || showVariables" class="q-my-md" />
+      <div v-if="showFiles || showVariables" class="row q-col-gutter-md">
         <stat-tile
-          v-if="'totalFiles' in counts"
+          v-if="showFiles"
           :label="t('config.statistics.files')"
           :value="counts.publishedFiles ?? 0"
           :secondary="counts.totalFiles ?? 0"
@@ -60,7 +53,7 @@
         />
         <stat-tile
           v-if="'variables' in counts"
-          :label="t('config.statistics.variables')"
+          :label="t('config.statistics.published_variables')"
           :value="counts.variables ?? 0"
           :href="portalSearchUrl(metrics.type, 'variables')"
           class="col"
@@ -93,8 +86,11 @@ import { formatNumber } from 'src/utils/numbers';
 /** the metrics of a document type: publication share, revision statuses, files, variables, index health */
 const props = defineProps<{
   metrics: TypeMetrics;
-  /** hide the index health chip (outside of the statistics settings page) */
-  hideIndexHealth?: boolean;
+  /**
+   * on the dashboard: no files tile; the index health chip only for an administrator, only when published documents
+   * are missing from the search index, and it opens the statistics settings page, where they can be indexed
+   */
+  dashboard?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -104,6 +100,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const router = useRouter();
+const authStore = useAuthStore();
 
 const ICONS: Partial<Record<MetricsType, string>> = {
   Network: 'hub',
@@ -132,7 +129,20 @@ const title = computed(() => t(`config.statistics.types.${props.metrics.type}`))
 
 const listRoute = (filter: StateFilter) => documentsListRoute(props.metrics.type, filter);
 const allRoute = computed(() => documentsListRoute(props.metrics.type));
-const publishedUrl = computed(() => portalSearchUrl(props.metrics.type, 'published'));
+
+const showFiles = computed(() => !props.dashboard && 'totalFiles' in counts.value);
+const showVariables = computed(() => 'variables' in counts.value || 'totalWithVariable' in counts.value);
+
+const showIndexHealth = computed(() => {
+  const notIndexed = props.metrics.notIndexed;
+  if (notIndexed === undefined) return false;
+  return !props.dashboard || (notIndexed > 0 && authStore.isAdministrator === true);
+});
+
+function onIndexHealth() {
+  if (props.dashboard) void router.push('/settings/statistics');
+  else emit('index', props.metrics.type);
+}
 
 const statusChips = computed(() => [
   {

@@ -53,7 +53,7 @@
       </div>
       <div v-else class="row q-col-gutter-md">
         <div v-for="typeMetrics in cards" :key="typeMetrics.type" class="col-12 col-md-6 col-lg-4">
-          <metrics-type-card :metrics="typeMetrics" hide-index-health />
+          <metrics-type-card :metrics="typeMetrics" dashboard />
         </div>
       </div>
     </q-page>
