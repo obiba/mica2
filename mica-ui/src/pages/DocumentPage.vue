@@ -66,15 +66,51 @@
               target="_blank"
             />
             <q-btn outline color="primary" icon="print" :label="t('document.print')" size="sm" @click="print" />
+            <q-btn
+              v-if="datasetsKind && studyDatasets.length > 0"
+              outline
+              color="primary"
+              icon="star"
+              :label="t(datasetsKind === 'collected' ? 'study.publish_datasets' : 'study.publish_protocols')"
+              size="sm"
+              :loading="datasetsRunning"
+              @click="openDatasets()"
+            />
           </template>
         </document-header>
         <q-tab-panels v-model="tab">
           <q-tab-panel name="view" class="q-pa-none">
-            <q-banner v-if="dataset && state?.requireIndexing" dense rounded class="bg-warning text-white q-mb-md">
+            <q-banner
+              v-if="dataset && state?.requireIndexing"
+              dense
+              rounded
+              inline-actions
+              class="bg-warning text-dark q-mb-md"
+            >
               <template #avatar><q-icon name="warning" /></template>
-              {{ t('dataset.require_indexing') }}
-              <template #action>
-                <q-btn flat dense :label="t('dataset.go_indexing')" to="/settings/indexing" />
+              {{ datasetRequireIndexingText }}
+              <template v-if="canIndexDataset" #action>
+                <q-btn flat dense :label="t('dataset.index')" :loading="indexingDataset" @click="onIndexDataset" />
+              </template>
+            </q-banner>
+            <q-banner
+              v-if="datasetsRequireIndexing.length > 0"
+              dense
+              rounded
+              inline-actions
+              class="bg-warning text-dark q-mb-md"
+            >
+              <template #avatar><q-icon name="warning" /></template>
+              {{ t('study.datasets_require_indexing') }}
+              <template v-if="!authStore.canIndexDatasets"> {{ t('study.ask_reviewer_indexing') }}</template>
+              <template v-if="authStore.canIndexDatasets" #action>
+                <q-btn
+                  flat
+                  dense
+                  :label="t('study.index_datasets')"
+                  :disable="datasetsRunning"
+                  @click="openDatasets(datasetsRequireIndexing.map((dataset) => dataset.id as string))"
+                />
               </template>
             </q-banner>
             <document-view-panel :target="target" :document="document" />
@@ -195,6 +231,17 @@
         </q-tab-panels>
         <share-document-dialog v-model="showShare" :target="target" />
         <document-edit-dialog v-model="showEdit" :type="type" :id="id" @saved="refresh" />
+        <study-datasets-dialog
+          v-if="datasetsKind"
+          v-model="showDatasets"
+          :kind="datasetsKind"
+          :datasets="studyDatasets"
+          :loading="datasetsLoading"
+          :selection="datasetsSelection"
+          :disable="datasetsRunning"
+          :can-index="authStore.canIndexDatasets"
+          @apply="onDatasetsApply"
+        />
       </drawer-layout>
       <div v-else class="q-pa-md">
         {{ t('document.not_found') }}
@@ -204,6 +251,7 @@
 </template>
 
 <script setup lang="ts">
+import axios from 'axios';
 import { useQuasar } from 'quasar';
 import type { DatasetDto, EntityStateDto, NetworkDto, StudyDto } from 'src/models/Mica';
 import DrawerLayout from 'src/components/DrawerLayout.vue';
@@ -222,6 +270,7 @@ import StudyPopulationsPanel from 'src/components/studies/StudyPopulationsPanel.
 import StudyPopulationsPrint from 'src/components/studies/StudyPopulationsPrint.vue';
 import StudyAnnotationsPanel from 'src/components/studies/StudyAnnotationsPanel.vue';
 import StudyTimeline from 'src/components/studies/StudyTimeline.vue';
+import StudyDatasetsDialog from 'src/components/studies/StudyDatasetsDialog.vue';
 import CollectedTablePanel from 'src/components/datasets/CollectedTablePanel.vue';
 import HarmonizedTablesPanel from 'src/components/datasets/HarmonizedTablesPanel.vue';
 import {
@@ -240,7 +289,8 @@ import {
 import type { DocumentDto } from 'src/stores/documents';
 import type { NetworkLinkKind } from 'src/utils/networks';
 import type { MembersParent } from 'src/utils/persons';
-import { notifyError } from 'src/utils/notify';
+import { indexDatasets, useStudyDatasets, type StudyDatasetsKind } from 'src/composables/useStudyDatasets';
+import { errorMessage, notifyError, notifyInfo } from 'src/utils/notify';
 import { hasTimeline } from 'src/utils/studies';
 import { toServerUrl } from 'src/boot/api';
 
@@ -256,9 +306,15 @@ const MEMBERS_PARENTS: Partial<Record<DocumentType, MembersParent>> = {
   'individual-study': 'study',
   'harmonization-study': 'study',
 };
+/** the studies with datasets to publish from their page, by the kind of their datasets */
+const DATASETS_KINDS: Partial<Record<DocumentType, StudyDatasetsKind>> = {
+  'individual-study': 'collected',
+  'harmonization-study': 'harmonized',
+};
 
 const documentsStore = useDocumentsStore();
 const systemStore = useSystemStore();
+const authStore = useAuthStore();
 const $q = useQuasar();
 const route = useRoute();
 const router = useRouter();
@@ -337,6 +393,94 @@ const request = computed(() => (document.value && 'request' in document.value ? 
 const loading = ref(true);
 const showShare = ref(false);
 const showEdit = ref(false);
+
+/** the datasets of a published study, that the user can index or publish from the study page */
+const datasetsKind = computed(() => DATASETS_KINDS[type.value]);
+const {
+  datasets: studyDatasets,
+  loading: datasetsLoading,
+  running: datasetsRunning,
+  requireIndexing: datasetsRequireIndexing,
+  load: loadDatasets,
+  clear: clearDatasets,
+  apply: applyDatasets,
+} = useStudyDatasets(() => datasetsKind.value ?? 'collected', id);
+const showDatasets = ref(false);
+/** the datasets selected when the dialog opens */
+const datasetsSelection = ref<string[]>([]);
+
+function openDatasets(selection: string[] = []) {
+  datasetsSelection.value = selection;
+  showDatasets.value = true;
+}
+
+/** the datasets of a published study (none for the other documents) */
+async function refreshDatasets() {
+  if (!datasetsKind.value || state.value?.publishedTag === undefined) {
+    clearDatasets();
+    return;
+  }
+  try {
+    await loadDatasets();
+  } catch (error) {
+    notifyError(error);
+  }
+}
+
+const indexingDataset = ref(false);
+/** the server asks for the publish permission on all the datasets to index one again */
+const canIndexDataset = computed(() => canManagePermissions.value && authStore.canIndexDatasets);
+
+/** the study is named when the user can see it (the server sends its id only then) */
+const datasetRequireIndexingText = computed(() => {
+  const study = dataset.value?.collected?.studyTable?.studyId;
+  const text = study ? t('dataset.require_indexing', { study }) : t('dataset.require_indexing_no_study');
+  return canIndexDataset.value ? text : `${text} ${t('dataset.ask_reviewer_indexing')}`;
+});
+
+/** indexes the published version of the dataset again, which clears its "requires indexing" flag */
+async function onIndexDataset() {
+  indexingDataset.value = true;
+  try {
+    await indexDatasets(type.value === 'collected-dataset' ? 'collected' : 'harmonized', [id.value]);
+    notifyInfo('dataset.indexing_started');
+    // the flag is cleared by the indexing, which runs in the background: a reload shows the server state
+    if (state.value) state.value = { ...state.value, requireIndexing: false };
+  } catch (error) {
+    notifyError(error);
+  } finally {
+    indexingDataset.value = false;
+  }
+}
+
+/** the reason a dataset was not indexed or published: a refusal comes without a message from the server */
+function failureMessage(error: unknown) {
+  return axios.isAxiosError(error) && error.response?.status === 403 ? t('server.error.403') : errorMessage(error);
+}
+
+/** indexes or publishes the selected datasets, then tells what was done and what failed */
+async function onDatasetsApply(selected: DatasetDto[]) {
+  notifyInfo('study.datasets_apply_started');
+  const result = await applyDatasets(selected);
+  // the messages are translated here: the notify helpers would translate them again (server texts included)
+  if (result.published.length > 0 || result.indexed.length > 0) {
+    $q.notify({
+      type: 'positive',
+      message: t('study.datasets_applied', { published: result.published.length, indexed: result.indexed.length }),
+    });
+  }
+  if (result.failed.length > 0) {
+    const failures = result.failed.map((failure) => `${failure.id} (${failureMessage(failure.error)})`).join('; ');
+    // kept until closed: the list of failures takes time to read
+    $q.notify({
+      type: 'negative',
+      message: t('study.datasets_failed', { failures }),
+      timeout: 0,
+      actions: [{ icon: 'close', color: 'white', round: true }],
+    });
+  }
+  await refreshDatasets();
+}
 
 /** the print view of the study populations is mounted (it renders every form) */
 const printing = ref(false);
@@ -419,12 +563,16 @@ async function refresh() {
   } catch (error) {
     console.error('Failed to fetch document:', error);
   }
+  // in the background: the page shows without waiting for the datasets (errors are notified there)
+  void refreshDatasets();
 }
 
 async function initialize() {
   loading.value = true;
   showShare.value = false;
   showEdit.value = false;
+  showDatasets.value = false;
+  clearDatasets();
   document.value = undefined;
   state.value = undefined;
   await refresh();

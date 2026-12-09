@@ -1,13 +1,14 @@
 <template>
   <div class="row items-center q-mb-md">
-    <div class="col">
+    <!-- the date keeps its width, the buttons take the rest and wrap when they do not fit -->
+    <div class="col-auto">
       <div class="text-caption text-grey-7">
         {{ t('last_modified') }}: {{ getDateLabel(timestamps?.lastUpdate) }}
         <document-status-badge :state="state" class="q-ml-sm" />
       </div>
       <slot name="info" />
     </div>
-    <div class="col-auto row items-center q-gutter-sm print-hide">
+    <div class="col row items-center justify-end q-gutter-sm print-hide">
       <slot name="actions" />
       <document-status-buttons :id="id" :state="state" :disable="disable" @action="emit('action', $event)" />
     </div>
