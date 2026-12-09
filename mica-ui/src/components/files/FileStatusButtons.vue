@@ -14,15 +14,15 @@
       <q-list dense>
         <q-item v-if="some(toDraft)" clickable v-close-popup @click="emit('status', FILE_DRAFT)">
           <q-item-section avatar><q-icon name="arrow_back" /></q-item-section>
-          <q-item-section>{{ t('publish.status.DRAFT') }}</q-item-section>
+          <q-item-section>{{ t('publish.to_status.DRAFT') }}</q-item-section>
         </q-item>
         <q-item v-if="some(toUnderReview)" clickable v-close-popup @click="emit('status', FILE_UNDER_REVIEW)">
           <q-item-section avatar><q-icon name="arrow_forward" /></q-item-section>
-          <q-item-section>{{ t('publish.status.UNDER_REVIEW') }}</q-item-section>
+          <q-item-section>{{ t('publish.to_status.UNDER_REVIEW') }}</q-item-section>
         </q-item>
         <q-item v-if="some(toDeleted)" clickable v-close-popup @click="emit('status', FILE_DELETED)">
           <q-item-section avatar><q-icon name="arrow_forward" /></q-item-section>
-          <q-item-section>{{ t('publish.status.DELETED') }}</q-item-section>
+          <q-item-section>{{ t('publish.to_status.DELETED') }}</q-item-section>
         </q-item>
       </q-list>
     </q-btn-dropdown>

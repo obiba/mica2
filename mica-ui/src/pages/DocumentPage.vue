@@ -79,7 +79,7 @@
             </q-banner>
             <document-view-panel :target="target" :document="document" />
             <div v-if="study && hasEvents" class="q-mt-lg">
-              <div class="text-h6 q-mb-sm">{{ t('study.timeline') }}</div>
+              <div class="text-h5 q-mb-sm">{{ t('study.timeline') }}</div>
               <study-timeline
                 :populations="study.populations"
                 @select="(event) => onPopulationSelect(event.populationId, event.dceId)"

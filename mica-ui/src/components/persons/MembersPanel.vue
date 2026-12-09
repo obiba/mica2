@@ -50,8 +50,8 @@
                   v-if="authStore.isAdministrator"
                   :to="{ path: `/persons/${person.id}`, query: { from: route.fullPath } }"
                   class="text-primary"
-                >{{ fullName(person) }}</router-link>
-                <template v-else>{{ fullName(person) }}</template>
+                >{{ titledName(person) }}</router-link>
+                <template v-else>{{ titledName(person) }}</template>
               </q-item-label>
               <q-item-label v-if="person.institution" caption>
                 {{ localized(person.institution.name, locale) }}
@@ -132,6 +132,7 @@ import {
   localized,
   membersByRole,
   moveMember,
+  titledName,
   type MembersParent,
   type RoleMembers,
 } from 'src/utils/persons';

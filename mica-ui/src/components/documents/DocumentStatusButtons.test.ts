@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { defineComponent, h } from 'vue';
 import { mount } from '@vue/test-utils';
 import { Quasar } from 'quasar';
 import { createI18n } from 'vue-i18n';
@@ -49,5 +50,21 @@ describe('DocumentStatusButtons', () => {
     // the delete is confirmed first: nothing emitted on click
     await deleted.findAll('button').find((b) => b.text().includes('Remove'))!.trigger('click');
     expect(deleted.emitted('action')).toBeUndefined();
+  });
+
+  it('labels the status menu entries as moves, and its button with the current status', () => {
+    // the menu renders its entries with its label, without opening it
+    const QBtnDropdown = defineComponent({
+      props: { label: { type: String, default: '' } },
+      setup: (props, { slots }) => () => h('div', [h('span', { class: 'menu-label' }, props.label), slots.default?.()]),
+    });
+    const wrapper = mount(DocumentStatusButtons, {
+      props: { id: 'net1', state: state({ revisionStatus: 'UNDER_REVIEW' }) },
+      global: { plugins: [Quasar, i18n], stubs: { QBtnDropdown } },
+    });
+    expect(wrapper.find('.menu-label').text()).toBe('Under review');
+    // the main section only: the avatar section holds the icon name
+    const entries = wrapper.findAll('.q-item .q-item__section--main').map((section) => section.text());
+    expect(entries).toEqual(['To Draft', 'To Deleted']);
   });
 });

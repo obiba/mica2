@@ -71,7 +71,6 @@
                 </q-item-label>
                 <q-item-label caption>
                   <code>{{ vocabulary.name }}</code>
-                  · {{ t('annotations.terms_count', vocabulary.terms?.length ?? 0) }}
                   <span v-if="annotated(current.taxonomy.name, vocabulary.name)">
                     · {{ t('annotations.annotated') }}
                   </span>
