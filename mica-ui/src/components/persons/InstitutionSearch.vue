@@ -44,18 +44,23 @@ interface Props {
 const props = defineProps<Props>();
 const { t, locale } = useI18n();
 const personsStore = usePersonsStore();
+const systemStore = useSystemStore();
 
 /** the persons read to find the institutions, the more the fewer institutions missed among the duplicates */
 const LIMIT = 100;
 
+/** the content language searched: the UI one when the documents have it, else the first content language */
+const language = computed(() =>
+  systemStore.languages.includes(locale.value) ? locale.value : (systemStore.languages[0] ?? 'en'),
+);
+
 const options = ref<InstitutionOption[]>([]);
 
 function onFilter(text: string, update: (callback: () => void) => void, abort: () => void) {
-  const query = institutionQuery(text, locale.value);
+  const query = institutionQuery(text, language.value);
   if (!query) {
-    update(() => {
-      options.value = [];
-    });
+    // nothing typed: the menu stays closed, rather than telling that no institution was found
+    abort();
     return;
   }
   personsStore
@@ -63,7 +68,7 @@ function onFilter(text: string, update: (callback: () => void) => void, abort: (
     .then((result) => {
       update(() => {
         // a degraded search lists all the persons, whatever the query
-        options.value = result.degraded ? [] : institutionOptions(result.persons, locale.value);
+        options.value = result.degraded ? [] : institutionOptions(result.persons, language.value);
       });
     })
     .catch((error) => {

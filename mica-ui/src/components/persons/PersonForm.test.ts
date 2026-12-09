@@ -39,6 +39,15 @@ function titleSelect(wrapper: VueWrapper) {
   return select;
 }
 
+/** sets the UI language, returns the previous one (typed as a legacy i18n, a ref in composition mode) */
+function setLocale(locale: string): string {
+  const global = i18n.global as unknown as { locale: string | { value: string } };
+  const previous = typeof global.locale === 'string' ? global.locale : global.locale.value;
+  if (typeof global.locale === 'string') global.locale = locale;
+  else global.locale.value = locale;
+  return previous;
+}
+
 function model(wrapper: VueWrapper): FormModel {
   return (wrapper.props() as { modelValue: FormModel }).modelValue;
 }
@@ -108,6 +117,37 @@ describe('PersonForm institution search', () => {
     await search(select, 'xyz');
     expect(api.get).toHaveBeenCalledOnce();
     expect(select.props('options')).toEqual([]);
+  });
+
+  it('searches the first content language when the UI language is not one of them', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { total: 0, persons: [] } });
+    useSystemStore().configuration.languages = ['de', 'en'];
+    const uiLocale = setLocale('fr');
+    try {
+      const wrapper = await mountForm({ lastName: 'Doe' });
+      await search(searchSelect(wrapper), 'mcg');
+      expect(api.get).toHaveBeenCalledWith('/draft/persons/_search', {
+        params: expect.objectContaining({ query: 'institution.name.de.analyzed:mcg*' }),
+      });
+    } finally {
+      setLocale(uiLocale);
+    }
+  });
+
+  it('keeps the list closed and does not search while nothing is typed', async () => {
+    const wrapper = await mountForm({ lastName: 'Doe' });
+    const onFilter = searchSelect(wrapper).props('onFilter') as (
+      text: string,
+      update: (fn: () => void) => void,
+      abort: () => void,
+    ) => void;
+    const update = vi.fn();
+    const abort = vi.fn();
+    onFilter('  ', update, abort);
+    await flushPromises();
+    expect(abort).toHaveBeenCalledOnce();
+    expect(update).not.toHaveBeenCalled();
+    expect(api.get).not.toHaveBeenCalled();
   });
 
   it('is not shown on a read-only form', async () => {
