@@ -30,8 +30,12 @@ describe('useDocumentHistory', () => {
     expect(mocked.get).toHaveBeenCalledWith('/draft/network/net1/commit/c2/view');
 
     mocked.get.mockResolvedValueOnce({ data: { onlyLeft: {}, differing: {}, onlyRight: {} } });
-    await history.diff('c1', 'c2');
-    expect(mocked.get).toHaveBeenCalledWith('/draft/network/net1/_diff', { params: { left: 'c1', right: 'c2', locale: 'fr' } });
+    const { signal } = new AbortController();
+    await history.diff('c1', 'c2', signal);
+    expect(mocked.get).toHaveBeenCalledWith('/draft/network/net1/_diff', {
+      params: { left: 'c1', right: 'c2', locale: 'fr' },
+      signal,
+    });
   });
 
   it('restores a revision', async () => {
