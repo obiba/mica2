@@ -21,6 +21,13 @@ export const useAuthStore = defineStore('auth', () => {
    * may not change them (external editors do it in the PI Form app)
    */
   const canEditMembers = hasGlobalRole;
+  /**
+   * index datasets again (their "requires indexing" flag): the server asks for the publish permission on all
+   * the datasets, a reviewer of some datasets only is refused
+   */
+  const canIndexDatasets = computed(() =>
+    (session.value?.roles ?? []).some((role) => ['mica-administrator', 'mica-reviewer'].includes(role)),
+  );
 
   const isAuthenticated = computed(() => {
     return session.value !== null;
@@ -77,6 +84,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAdministrator,
     canImportStudies,
     canEditMembers,
+    canIndexDatasets,
     reAuthRequired,
     signin,
     signout,
