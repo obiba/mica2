@@ -6,6 +6,8 @@ import {
   fieldQuery,
   fromPersonModel,
   groupMemberships,
+  institutionOptions,
+  institutionQuery,
   isVersionConflict,
   membersByRole,
   membershipChanges,
@@ -230,6 +232,56 @@ describe('noMembershipsQuery', () => {
     expect(noMembershipsQuery(undefined)).toBe(none);
     expect(noMembershipsQuery('')).toBe(none);
     expect(noMembershipsQuery('doe* john*')).toBe(`(doe* john*) AND ${none}`);
+  });
+});
+
+describe('institutionQuery', () => {
+  it('searches the start of the institution name words in the given language', () => {
+    expect(institutionQuery('mc gill', 'fr')).toBe('institution.name.fr.analyzed:mc* institution.name.fr.analyzed:gill*');
+    expect(institutionQuery('  ', 'en')).toBeUndefined();
+  });
+});
+
+describe('institutionOptions', () => {
+  const person = (lastName: string, name: [string, string][], department: [string, string][] = []): PersonDto => ({
+    lastName,
+    institution: {
+      name: name.map(([lang, value]) => ({ lang, value })),
+      department: department.map(([lang, value]) => ({ lang, value })),
+    },
+    studyMemberships: [],
+    networkMemberships: [],
+  });
+
+  it('lists each name and department once, the first person found kept, sorted', () => {
+    const a = person('A', [['en', 'McGill University']], [['en', 'Epidemiology']]);
+    const b = person('B', [['en', 'mcgill  university ']], [['en', 'epidemiology']]);
+    const c = person('C', [['en', 'McGill University']]);
+    const d = person('D', [['en', 'Laval University']], [['en', 'Medicine']]);
+    const options = institutionOptions([a, b, c, d], 'en');
+    expect(options.map((o) => o.label)).toEqual([
+      'Laval University - Medicine',
+      'McGill University',
+      'McGill University - Epidemiology',
+    ]);
+    expect(options[2]?.person).toBe(a);
+  });
+
+  it('labels in the given language, else the first one, and leaves out the persons without an institution name', () => {
+    const fr = person('A', [['fr', 'Université Laval'], ['en', 'Laval University']]);
+    const enOnly = person('B', [['en', 'McGill University']]);
+    const none: PersonDto = { lastName: 'C', studyMemberships: [], networkMemberships: [] };
+    const noName = person('D', [], [['en', 'Medicine']]);
+    expect(institutionOptions([fr, enOnly, none, noName], 'fr').map((o) => o.label)).toEqual([
+      'McGill University',
+      'Université Laval',
+    ]);
+  });
+
+  it('keeps apart a name and department that only read the same once joined', () => {
+    const a = person('A', [['en', 'A B']], [['en', 'C']]);
+    const b = person('B', [['en', 'A']], [['en', 'B C']]);
+    expect(institutionOptions([a, b], 'en')).toHaveLength(2);
   });
 });
 

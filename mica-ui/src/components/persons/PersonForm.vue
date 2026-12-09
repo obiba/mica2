@@ -6,6 +6,7 @@
     :readonly="readonly"
     :languages="systemStore.languages"
     :validation-mode="validationMode"
+    :renderers="renderers"
     @update:model-value="emit('update:modelValue', $event)"
     @update:errors="errors = $event"
   />
@@ -14,8 +15,12 @@
 <script setup lang="ts">
 import type { ErrorObject } from 'ajv';
 import type { ValidationMode } from '@jsonforms/core';
+import { rankWith, uiTypeIs } from '@jsonforms/core';
 import { QJsonForm } from '@obiba/quasar-ui-json-form';
 import type { FormModel } from 'src/composables/useDocumentModel';
+import type { PersonDto } from 'src/models/Mica';
+import InstitutionSearch from 'src/components/persons/InstitutionSearch.vue';
+import { toPersonModel } from 'src/utils/persons';
 
 interface Props {
   modelValue: FormModel;
@@ -50,14 +55,24 @@ const control = (path: string) => ({
   scope: `#/properties/${path.split('.').join('/properties/')}`,
   options: { dense: true, ...controlOptions[path] },
 });
-const column = (title: string, paths: string[]) => ({
+const column = (title: string, paths: string[], extras: object[] = []) => ({
   type: 'VerticalLayout',
   options: { class: 'col-12 col-md-6' },
   elements: [
     { type: 'Label', text: t(`persons.${title}`), options: { class: 'text-h6 q-mb-md' } },
+    ...extras,
     ...paths.map(control),
   ],
 });
+
+/** the institution search, above the institution fields */
+const renderers = [{ tester: rankWith(10, uiTypeIs('InstitutionSearch')), renderer: markRaw(InstitutionSearch) }];
+
+/** replaces the institution (name, department, address) with the one of the person chosen in the search */
+function setInstitution(person: PersonDto) {
+  const { institution } = toPersonModel(person);
+  emit('update:modelValue', { ...props.modelValue, institution });
+}
 
 const schema = computed(() => ({
   type: 'object',
@@ -94,15 +109,19 @@ const uischema = computed(() => ({
   options: { class: 'row q-col-gutter-md' },
   elements: [
     column('identification', ['title', 'firstName', 'lastName', 'academicLevel', 'email', 'phone']),
-    column('institution', [
-      'institution.name',
-      'institution.department',
-      'institution.address.street',
-      'institution.address.city',
-      'institution.address.zip',
-      'institution.address.state',
-      'institution.address.country',
-    ]),
+    column(
+      'institution',
+      [
+        'institution.name',
+        'institution.department',
+        'institution.address.street',
+        'institution.address.city',
+        'institution.address.zip',
+        'institution.address.state',
+        'institution.address.country',
+      ],
+      props.readonly ? [] : [{ type: 'InstitutionSearch', options: { onSelect: setInstitution } }],
+    ),
   ],
 }));
 

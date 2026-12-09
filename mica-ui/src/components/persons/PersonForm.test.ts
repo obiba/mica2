@@ -1,19 +1,29 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { QSelect, Quasar } from 'quasar';
 import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from 'src/boot/i18n';
 import { useSystemStore } from 'src/stores/system';
 import type { FormModel } from 'src/composables/useDocumentModel';
+import type { PersonDto } from 'src/models/Mica';
+import InstitutionSearch from './InstitutionSearch.vue';
 import PersonForm from './PersonForm.vue';
 
+vi.mock('src/boot/api', () => ({
+  api: { get: vi.fn() },
+  toServerUrl: (path: string) => path,
+}));
+
+import { api } from 'src/boot/api';
+
 /** the form, its v-model wired as a parent would */
-async function mountForm(modelValue: FormModel) {
+async function mountForm(modelValue: FormModel, readonly = false) {
   // the json form may emit while mounting, before the wrapper is assigned
   let wrapper: VueWrapper | undefined = undefined;
   wrapper = mount(PersonForm, {
     props: {
       modelValue,
+      readonly,
       'onUpdate:modelValue': (model: FormModel) => wrapper?.setProps({ modelValue: model }),
     },
     global: { plugins: [Quasar, i18n] },
@@ -36,6 +46,74 @@ function model(wrapper: VueWrapper): FormModel {
 beforeEach(() => {
   setActivePinia(createPinia());
   useSystemStore().configuration.languages = ['en', 'fr'];
+  vi.mocked(api.get).mockReset();
+});
+
+describe('PersonForm institution search', () => {
+  const mcgill: PersonDto = {
+    lastName: 'Roe',
+    institution: {
+      name: [
+        { lang: 'en', value: 'McGill University' },
+        { lang: 'fr', value: 'Université McGill' },
+      ],
+      department: [{ lang: 'en', value: 'Epidemiology' }],
+      address: { street: [], city: [{ lang: 'en', value: 'Montreal' }], zip: 'H3A', country: { iso: 'CAN', name: [] } },
+    },
+    studyMemberships: [],
+    networkMemberships: [],
+  };
+
+  function searchSelect(wrapper: VueWrapper) {
+    return wrapper.findComponent(InstitutionSearch).findComponent(QSelect);
+  }
+
+  /** types the text in the search (QSelect.filter() does nothing on an unfocused field: its handler is called) */
+  async function search(select: ReturnType<typeof searchSelect>, text: string) {
+    const onFilter = select.props('onFilter') as (text: string, update: (fn: () => void) => void, abort: () => void) => void;
+    onFilter(text, (fn) => fn(), () => undefined);
+    await flushPromises();
+  }
+
+  it('fills in the institution fields with the institution chosen, replacing the ones entered', async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { total: 2, persons: [mcgill, { ...mcgill, lastName: 'Poe' }] } });
+    const wrapper = await mountForm({ lastName: 'Doe', institution: { name: { en: 'Mc' }, department: { en: 'Other' } } });
+    const select = searchSelect(wrapper);
+    await search(select, 'mcg');
+    expect(api.get).toHaveBeenCalledWith('/draft/persons/_search', {
+      params: { query: 'institution.name.en.analyzed:mcg*', from: 0, limit: 100, sort: 'lastName', order: 'asc' },
+    });
+    const options = select.props('options') as { label: string }[];
+    expect(options.map((o) => o.label)).toEqual(['McGill University - Epidemiology']);
+
+    select.vm.$emit('update:modelValue', options[0]);
+    await flushPromises();
+    expect(model(wrapper)).toEqual({
+      lastName: 'Doe',
+      institution: {
+        name: { en: 'McGill University', fr: 'Université McGill' },
+        department: { en: 'Epidemiology' },
+        address: { street: {}, city: { en: 'Montreal' }, zip: 'H3A', country: 'CAN' },
+      },
+    });
+  });
+
+  it('lists nothing when the search engine failed and returned all the persons', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { total: 1, persons: [mcgill] },
+      headers: { 'x-search-degraded': 'true' },
+    });
+    const wrapper = await mountForm({ lastName: 'Doe' });
+    const select = searchSelect(wrapper);
+    await search(select, 'xyz');
+    expect(api.get).toHaveBeenCalledOnce();
+    expect(select.props('options')).toEqual([]);
+  });
+
+  it('is not shown on a read-only form', async () => {
+    const wrapper = await mountForm({ lastName: 'Doe' }, true);
+    expect(wrapper.findComponent(InstitutionSearch).exists()).toBe(false);
+  });
 });
 
 describe('PersonForm title', () => {
