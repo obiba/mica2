@@ -22,7 +22,7 @@ interface Props {
   readonly?: boolean;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 const emit = defineEmits<{ 'update:modelValue': [model: FormModel] }>();
 const { t } = useI18n();
 const systemStore = useSystemStore();
@@ -30,7 +30,26 @@ const systemStore = useSystemStore();
 const field = (key: string) => t(`persons.field.${key}`);
 const text = (key: string) => ({ title: field(key), type: 'string' });
 const localized = (key: string) => ({ title: field(key), type: 'object', format: 'localizedString' });
-const control = (path: string) => ({ type: 'Control', scope: `#/properties/${path.split('.').join('/properties/')}`, options: { dense: true } });
+/** suggested titles; any other typed title is kept, existing persons hold many other values */
+const TITLES = ['Dr.', 'Prof.'];
+/**
+ * `onInputValue` is passed on to the QSelect: the title is saved as it is typed (Quasar text
+ * autocomplete pattern). Not `editable`: its new-value mode keeps a typed title on Enter or Tab
+ * only, dropped on blur, and its Enter empties the input, which would erase the title here.
+ */
+const controlOptions: Record<string, object> = {
+  title: { values: TITLES, onInputValue: setTitle },
+};
+
+function setTitle(value: string) {
+  const title = value === '' ? undefined : value;
+  if (props.modelValue.title !== title) emit('update:modelValue', { ...props.modelValue, title });
+}
+const control = (path: string) => ({
+  type: 'Control',
+  scope: `#/properties/${path.split('.').join('/properties/')}`,
+  options: { dense: true, ...controlOptions[path] },
+});
 const column = (title: string, paths: string[]) => ({
   type: 'VerticalLayout',
   options: { class: 'col-12 col-md-6' },
@@ -40,7 +59,7 @@ const column = (title: string, paths: string[]) => ({
 const schema = computed(() => ({
   type: 'object',
   properties: {
-    title: text('title'),
+    title: { ...text('title'), format: 'typeahead' },
     firstName: text('first_name'),
     lastName: text('last_name'),
     academicLevel: text('academic_level'),
