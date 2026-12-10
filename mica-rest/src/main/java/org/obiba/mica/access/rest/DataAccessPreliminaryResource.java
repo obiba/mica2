@@ -122,12 +122,13 @@ public class DataAccessPreliminaryResource extends DataAccessEntityResource<Data
   @PUT
   @Path("/model")
   @Consumes("application/json")
-  public Response setModel(String content) {
+  public Response setModel(@QueryParam("version") Long version, String content) {
     subjectAclService.checkPermission(getResourcePath(), "EDIT", id);
     DataAccessRequest request = dataAccessRequestService.findById(parentId);
     if (request.isArchived()) throw new BadRequestException("Data access request is archived");
 
     DataAccessPreliminary preliminary = dataAccessPreliminaryService.findById(id);
+    checkVersion(preliminary, version);
     preliminary.setContent(content);
     dataAccessPreliminaryService.save(preliminary);
     return Response.ok().build();

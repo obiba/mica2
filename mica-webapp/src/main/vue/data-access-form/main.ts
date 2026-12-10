@@ -25,6 +25,7 @@ let form: FormInstance | null = null;
 let formSchema: Record<string, any> = {};
 let messages: FormMessages | null = null;
 let contextPath = '';
+let version: number | null | undefined;
 
 function mount(selector: string, options: MountOptions): void {
   const el = document.querySelector(selector);
@@ -36,6 +37,7 @@ function mount(selector: string, options: MountOptions): void {
   contextPath = options.contextPath || '';
   messages = options.messages;
   formSchema = options.schema;
+  version = options.version;
 
   const i18n = createFormI18n(options.lang);
   const app = createApp(DataAccessForm, {
@@ -122,11 +124,19 @@ function save(id: string, type?: string, aId?: string): void {
     redirect = `/data-access-${type}-form/${aId}`;
   }
   axios
-    .put(MicaService.normalizeUrl(url), trimPatterned(formSchema, instance.getModel()), { headers: { 'Content-Type': 'application/json' } })
+    .put(MicaService.normalizeUrl(url), trimPatterned(formSchema, instance.getModel()), {
+      headers: { 'Content-Type': 'application/json' },
+      params: version == null ? undefined : { version },
+    })
     .then(() => MicaService.redirect(MicaService.normalizeUrl(redirect)))
-    .catch((response: unknown) => {
+    .catch((error: any) => {
+      // the typed values stay on screen unless the user chooses to reload
+      if (error?.response?.status === 409) {
+        if (window.confirm(messages!.conflictOnSave)) window.location.reload();
+        return;
+      }
       MicaService.toastError(messages!.errorOnSave);
-      console.dir(response);
+      console.dir(error);
     });
 }
 

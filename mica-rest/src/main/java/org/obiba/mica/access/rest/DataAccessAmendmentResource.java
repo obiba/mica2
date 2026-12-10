@@ -109,12 +109,13 @@ public class DataAccessAmendmentResource extends DataAccessEntityResource<DataAc
   @PUT
   @Path("/model")
   @Consumes("application/json")
-  public Response setModel(String content) {
+  public Response setModel(@QueryParam("version") Long version, String content) {
     subjectAclService.checkPermission(getResourcePath(), "EDIT", id);
     DataAccessRequest request = dataAccessRequestService.findById(parentId);
     if (request.isArchived()) throw new BadRequestException("Data access request is archived");
 
     DataAccessAmendment amendment = dataAccessAmendmentService.findById(id);
+    checkVersion(amendment, version);
     amendment.setContent(content);
     dataAccessAmendmentService.save(amendment);
     return Response.ok().build();

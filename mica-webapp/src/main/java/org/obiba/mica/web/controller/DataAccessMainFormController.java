@@ -105,6 +105,7 @@ public class DataAccessMainFormController extends BaseDataAccessController {
   private void addDataAccessFormConfiguration(Map<String, Object> params, DataAccessRequest request, boolean readOnly, String locale) {
     DataAccessForm form = getDataAccessForm(request);
     params.put("formConfig", new SchemaFormConfig(micaConfigService, form, request.getContent(), locale, readOnly));
+    params.put("formVersion", request.getVersion());
     params.put("accessConfig", new DataAccessConfigBundle(getConfig(), form));
     addHasFiles(params, request);
   }

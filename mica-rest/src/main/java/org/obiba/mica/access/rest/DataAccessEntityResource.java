@@ -16,6 +16,7 @@ import org.obiba.mica.security.Roles;
 import org.obiba.mica.security.service.SubjectAclService;
 
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.StreamingOutput;
@@ -62,6 +63,16 @@ public abstract class DataAccessEntityResource<T extends DataAccessEntity> {
     this.dataAccessRequestUtilService = dataAccessRequestUtilService;
     this.schemaFormConfigService = schemaFormConfigService;
     this.schemaFormContentFileService = schemaFormContentFileService;
+  }
+
+  /**
+   * 409 when the entity was saved since the client read it. The version is optional (API clients), the form page
+   * sends the one it was loaded with.
+   */
+  protected static void checkVersion(DataAccessEntity entity, Long version) {
+    if (version != null && !version.equals(entity.getVersion())) {
+      throw new ClientErrorException("The form was saved by someone else in the meantime", Response.Status.CONFLICT);
+    }
   }
 
   //
