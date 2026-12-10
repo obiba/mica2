@@ -23,7 +23,7 @@
         schema: formSchema,
         definition: formDefinition,
         model: formModel,
-        contentHash: ${(formContentHash?has_content)?then('"' + formContentHash + '"', "null")},
+        contentHash: <#if formContentHash?has_content>"${formContentHash?js_string}"<#else>null</#if>,
         readOnly: formSchema.readOnly,
         lang: '${.lang}',
         contextPath: contextPath,
