@@ -132,7 +132,7 @@
                     <#list dar.actionLogHistory as act>
                       <tr>
                         <td>${act.action}</td>
-                        <td>${act.author}</td>
+                        <td>${actionAuthors[act.author]!act.author}</td>
                         <td data-sort="${act.changedOn.toString()}" class="moment-date">${act.changedOn.toString()}</td>
                       </tr>
                     </#list>
