@@ -154,25 +154,25 @@ public class DataAccessRequestResource extends DataAccessEntityResource<DataAcce
   @PUT
   @Path("/model")
   @Consumes("application/json")
-  public Response setModel(@PathParam("id") String id, String content) {
+  public Response setModel(@PathParam("id") String id, @QueryParam("contentHash") String contentHash, String content) {
     subjectAclService.checkPermission("/data-access-request", "EDIT", id);
     DataAccessRequest request = dataAccessRequestService.findById(id);
     if (request.isArchived()) throw new BadRequestException("Data access request is archived");
-    request.setContent(content);
-    dataAccessRequestService.save(request);
+    saveContent(() -> dataAccessRequestService.findById(id), dataAccessRequestService::save, contentHash, content);
     return Response.ok().build();
   }
 
   @PUT
   @Timed
-  public Response put(@PathParam("id") String id, Mica.DataAccessRequestDto dto) {
+  public Response put(@PathParam("id") String id, @QueryParam("contentHash") String contentHash, Mica.DataAccessRequestDto dto) {
     subjectAclService.checkPermission("/data-access-request", "EDIT", id);
     if (!id.equals(dto.getId())) throw new BadRequestException();
     DataAccessRequest originalRequest = dataAccessRequestService.findById(id);
     if (originalRequest.isArchived()) throw new BadRequestException("Data access request is archived");
 
     DataAccessRequest request = dtos.fromDto(dto);
-    dataAccessRequestService.save(request);
+    // check the stored content, but save the whole request from the DTO
+    saveContent(() -> dataAccessRequestService.findById(id), stored -> dataAccessRequestService.save(request), contentHash, request.getContent());
     return Response.noContent().build();
   }
 

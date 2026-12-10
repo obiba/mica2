@@ -10,6 +10,8 @@
 
 package org.obiba.mica.web.controller;
 
+import org.obiba.mica.access.domain.DataAccessEntity;
+import jakarta.servlet.http.HttpServletResponse;
 import com.google.common.collect.Lists;
 import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.subject.Subject;
@@ -37,10 +39,12 @@ public class DataAccessAgreementFormController extends BaseDataAccessController 
   private DataAccessAgreementFormService dataAccessAgreementFormService;
 
   @GetMapping("/data-access-agreement-form/{id:.+}")
-  public ModelAndView getAgreementForm(@PathVariable String id,
+  public ModelAndView getAgreementForm(@PathVariable String id, HttpServletResponse response,
                                        @RequestParam(value = "edit", defaultValue = "false") boolean edit,
                                        @CookieValue(value = "NG_TRANSLATE_LANG_KEY", required = false, defaultValue = "${locale.validatedLocale:en}") String locale,
                                        @RequestParam(value = "language", required = false) String language) {
+    // the page carries the hash of the content it was loaded with: never restore it from a cache
+    response.setHeader("Cache-Control", "no-store");
     Subject subject = SecurityUtils.getSubject();
     if (subject.isAuthenticated()) {
       Map<String, Object> params = newAgreementParameters(id);
@@ -80,6 +84,7 @@ public class DataAccessAgreementFormController extends BaseDataAccessController 
   private void addDataAccessAgreementFormConfiguration(Map<String, Object> params, DataAccessAgreement agreement, boolean readOnly, String locale) {
     DataAccessAgreementForm form = dataAccessAgreementFormService.findByRevision(agreement.hasFormRevision() ? agreement.getFormRevision().toString() : "latest").get();
     params.put("formConfig", new SchemaFormConfig(micaConfigService, form, agreement.getContent(), locale, readOnly));
+    params.put("formContentHash", DataAccessEntity.contentHash(agreement.getContent()));
     params.put("accessConfig", getConfig());
     addHasFiles(params, agreement);
   }

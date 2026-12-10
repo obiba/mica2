@@ -21,7 +21,7 @@ Object.defineProperty(window.screen, 'orientation', {
   value: { type: 'landscape-primary', angle: 0, addEventListener: vi.fn(), removeEventListener: vi.fn() },
 });
 
-const messages = { validationSuccess: 'valid', validationError: 'invalid', validationErrorOnSubmit: 'cannot submit', errorOnSave: 'save failed' };
+const messages = { validationSuccess: 'valid', validationError: 'invalid', validationErrorOnSubmit: 'cannot submit', errorOnSave: 'save failed', conflictOnSave: 'reload?' };
 
 // the schema of the form, as the server injects it: a required name, a conditional required field
 const schema = {
@@ -49,9 +49,9 @@ const uischema = {
 const api = () => window.MicaDataAccessForm;
 const flush = async () => { for (let i = 0; i < 5; i++) await nextTick(); };
 
-function mountForm(model: Record<string, any>, readOnly = false, definitionOrUischema: unknown = definition) {
+function mountForm(model: Record<string, any>, readOnly = false, definitionOrUischema: unknown = definition, contentHash?: string) {
   document.body.innerHTML = '<div id="data-access-form"></div>';
-  const options: MountOptions = { schema, definition: definitionOrUischema, model, readOnly, lang: 'en', contextPath: '/mica', messages };
+  const options: MountOptions = { schema, definition: definitionOrUischema, model, readOnly, lang: 'en', contextPath: '/mica', messages, contentHash };
   api().mount('#data-access-form', options);
 }
 
@@ -136,6 +136,31 @@ describe('MicaDataAccessForm', () => {
     api().save('DAR-1');
     await flush();
     expect(MicaService.toastError).toHaveBeenCalledWith('save failed');
+  });
+
+  it('sends the content hash read, asks to reload on a conflict, keeps the typed values on cancel and then overwrites', async () => {
+    mountForm({ name: 'Jane' }, false, definition, 'abc');
+    await flush();
+    const confirm = vi.spyOn(window, 'confirm');
+    const toasts = MicaService.toastError.mock.calls.length;
+    const redirects = MicaService.redirect.mock.calls.length;
+
+    confirm.mockReturnValueOnce(false);
+    axios.put.mockRejectedValueOnce({ response: { status: 409 } });
+    api().save('DAR-1');
+    await flush();
+    expect(axios.put).toHaveBeenLastCalledWith('/mica/ws/data-access-request/DAR-1/model', { name: 'Jane' },
+      { headers: { 'Content-Type': 'application/json' }, params: { contentHash: 'abc' } });
+    expect(confirm).toHaveBeenCalledWith('reload?');
+    expect(api().errors()).toEqual([]);
+    expect(MicaService.toastError.mock.calls.length).toBe(toasts);
+    expect(MicaService.redirect.mock.calls.length).toBe(redirects);
+
+    axios.put.mockResolvedValueOnce({});
+    api().save('DAR-1');
+    await flush();
+    expect(axios.put).toHaveBeenLastCalledWith('/mica/ws/data-access-request/DAR-1/model', { name: 'Jane' },
+      { headers: { 'Content-Type': 'application/json' }, params: undefined });
   });
 
   it('trims the text of the fields constrained by a pattern', async () => {

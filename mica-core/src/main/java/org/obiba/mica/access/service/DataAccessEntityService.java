@@ -138,20 +138,6 @@ public abstract class DataAccessEntityService<T extends DataAccessEntity> {
     return request;
   }
 
-  /**
-   * Update the content of the {@link DataAccessRequest} matching the identifier.
-   *
-   * @param id
-   * @param content
-   */
-  public void updateContent(@NotNull String id, String content) {
-    T request = findById(id);
-    if (request.getStatus() != DataAccessEntityStatus.OPENED)
-      throw new IllegalArgumentException("Data access request content can only be modified when status is draft");
-    request.setContent(content);
-    save(request);
-  }
-
   //
   // Finders
   //

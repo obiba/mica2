@@ -20,6 +20,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import jakarta.ws.rs.ClientErrorException;
+import org.obiba.mica.access.domain.DataAccessEntity;
 import org.obiba.mica.access.domain.DataAccessRequest;
 import org.obiba.mica.access.notification.DataAccessRequestCommentMailNotification;
 import org.obiba.mica.access.service.DataAccessRequestService;
@@ -35,10 +37,15 @@ import org.obiba.mica.micaConfig.service.DataAccessFormService;
 import org.obiba.mica.micaConfig.service.SchemaFormConfigService;
 import org.obiba.mica.security.service.SubjectAclService;
 import org.obiba.mica.web.model.Dtos;
+import org.obiba.mica.web.model.Mica;
 import org.springframework.context.ApplicationContext;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,19 +61,22 @@ public class DataAccessRequestResourceTest {
   @Mock
   private SubjectAclService subjectAclService;
 
+  @Mock
+  private Dtos dtos;
+
   private DataAccessRequestResource resource;
 
   @BeforeEach
   public void setUp() {
     resource = new DataAccessRequestResource(dataAccessRequestService,
       mock(DataAccessRequestCommentMailNotification.class), mock(DataAccessFormService.class), commentsService,
-      mock(ApplicationContext.class), mock(EventBus.class), mock(Dtos.class), subjectAclService,
+      mock(ApplicationContext.class), mock(EventBus.class), dtos, subjectAclService,
       mock(FileStoreService.class), mock(DataAccessConfigService.class), mock(TempFileService.class),
       mock(VariableSetService.class), mock(DataAccessRequestUtilService.class), mock(SchemaFormConfigService.class),
       mock(SchemaFormContentFileService.class));
 
     Subject subject = mock(Subject.class);
-    when(subject.getPrincipal()).thenReturn("applicant");
+    lenient().when(subject.getPrincipal()).thenReturn("applicant");
     ThreadContext.bind(subject);
   }
 
@@ -102,5 +112,31 @@ public class DataAccessRequestResourceTest {
     resource.delete("111111");
     verify(dataAccessRequestService).delete("111111");
     verify(commentsService).delete(resourceId, "111111");
+  }
+
+  /**
+   * The DTO put must not overwrite a form content saved since the client read it.
+   */
+  @Test
+  public void test_put_refuses_a_content_changed_meanwhile() {
+    DataAccessRequest stored = (DataAccessRequest) DataAccessRequest.newBuilder().applicant("applicant").build();
+    stored.setId("111111");
+    stored.setContent("{\"a\":1}");
+    String readHash = DataAccessEntity.contentHash("{\"a\":0}");
+    when(dataAccessRequestService.findById("111111")).thenReturn(stored);
+    DataAccessRequest fromDto = (DataAccessRequest) DataAccessRequest.newBuilder().applicant("applicant").build();
+    fromDto.setId("111111");
+    fromDto.setContent("{\"a\":2}");
+    Mica.DataAccessRequestDto dto = Mica.DataAccessRequestDto.newBuilder().setId("111111").buildPartial();
+    when(dtos.fromDto(dto)).thenReturn(fromDto);
+
+    assertThatThrownBy(() -> resource.put("111111", readHash, dto))
+      .isInstanceOf(ClientErrorException.class)
+      .satisfies(e -> assertThat(((ClientErrorException) e).getResponse().getStatus()).isEqualTo(409));
+    verify(dataAccessRequestService, never()).save(any(DataAccessRequest.class));
+
+    // the hash of the stored content: the whole request from the DTO is saved
+    resource.put("111111", DataAccessEntity.contentHash("{\"a\":1}"), dto);
+    verify(dataAccessRequestService).save(fromDto);
   }
 }

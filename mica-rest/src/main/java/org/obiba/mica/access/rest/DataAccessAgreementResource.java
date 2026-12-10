@@ -119,14 +119,12 @@ public class DataAccessAgreementResource extends DataAccessEntityResource<DataAc
   @PUT
   @Path("/model")
   @Consumes("application/json")
-  public Response setModel(String content) {
+  public Response setModel(@QueryParam("contentHash") String contentHash, String content) {
     subjectAclService.checkPermission(getResourcePath(), "EDIT", id);
     DataAccessRequest request = dataAccessRequestService.findById(parentId);
     if (request.isArchived()) throw new BadRequestException("Data access request is archived");
 
-    DataAccessAgreement agreement = dataAccessAgreementService.findById(id);
-    agreement.setContent(content);
-    dataAccessAgreementService.save(agreement);
+    saveContent(() -> dataAccessAgreementService.findById(id), dataAccessAgreementService::save, contentHash, content);
     return Response.ok().build();
   }
 

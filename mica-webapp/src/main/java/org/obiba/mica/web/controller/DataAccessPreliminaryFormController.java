@@ -10,6 +10,8 @@
 
 package org.obiba.mica.web.controller;
 
+import org.obiba.mica.access.domain.DataAccessEntity;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.subject.Subject;
 import org.obiba.mica.access.domain.DataAccessEntityStatus;
@@ -38,10 +40,12 @@ public class DataAccessPreliminaryFormController extends BaseDataAccessControlle
   private DataAccessPreliminaryFormService dataAccessPreliminaryFormService;
 
   @GetMapping("/data-access-preliminary-form/{id:.+}")
-  public ModelAndView getPreliminaryForm(@PathVariable String id,
+  public ModelAndView getPreliminaryForm(@PathVariable String id, HttpServletResponse response,
                                          @RequestParam(value = "edit", defaultValue = "false") boolean edit,
                                          @CookieValue(value = "NG_TRANSLATE_LANG_KEY", required = false, defaultValue = "${locale.validatedLocale:en}") String locale,
                                          @RequestParam(value = "language", required = false) String language) {
+    // the page carries the hash of the content it was loaded with: never restore it from a cache
+    response.setHeader("Cache-Control", "no-store");
     Subject subject = SecurityUtils.getSubject();
     if (subject.isAuthenticated()) {
       if (!getConfig().isPreliminaryEnabled()) {
@@ -81,6 +85,7 @@ public class DataAccessPreliminaryFormController extends BaseDataAccessControlle
   private void addDataAccessPreliminaryFormConfiguration(Map<String, Object> params, DataAccessPreliminary preliminary, boolean readOnly, String locale) {
     DataAccessPreliminaryForm form = dataAccessPreliminaryFormService.findByRevision(preliminary.hasFormRevision() ? preliminary.getFormRevision().toString() : "latest").get();
     params.put("formConfig", new SchemaFormConfig(micaConfigService, form, preliminary.getContent(), locale, readOnly));
+    params.put("formContentHash", DataAccessEntity.contentHash(preliminary.getContent()));
     params.put("accessConfig", getConfig());
     addHasFiles(params, preliminary);
   }

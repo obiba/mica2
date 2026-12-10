@@ -6,6 +6,8 @@ export interface FormMessages {
   validationError: string;
   validationErrorOnSubmit: string;
   errorOnSave: string;
+  /** someone else saved the form meanwhile (409), asks to reload */
+  conflictOnSave: string;
 }
 
 /** Options of `MicaDataAccessForm.mount()`, built by data-access-form-scripts.ftl. */
@@ -20,6 +22,8 @@ export interface MountOptions {
   definition: unknown;
   /** form data */
   model: Record<string, any>;
+  /** hash of the stored form content, sent with the save: refused (409) when the content was saved meanwhile */
+  contentHash?: string | null;
   readOnly: boolean;
   /** page language (`${.lang}`) */
   lang: string;

@@ -11,7 +11,8 @@
         validationSuccess: "${messageJs("form-validation-success")}",
         validationError: "${messageJs("form-validation-error")}",
         validationErrorOnSubmit: "${messageJs("form-validation-submit-error")}",
-        errorOnSave: "${messageJs("form-save-error")}"
+        errorOnSave: "${messageJs("form-save-error")}",
+        conflictOnSave: "${messageJs("form-save-conflict")}"
     };
 </script>
 
@@ -22,6 +23,7 @@
         schema: formSchema,
         definition: formDefinition,
         model: formModel,
+        contentHash: <#if formContentHash?has_content>"${formContentHash?js_string}"<#else>null</#if>,
         readOnly: formSchema.readOnly,
         lang: '${.lang}',
         contextPath: contextPath,
