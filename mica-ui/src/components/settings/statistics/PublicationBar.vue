@@ -7,19 +7,19 @@
         class="publication-segment"
         :class="`publication-segment--${segment.key}`"
         :style="{ flexGrow: segment.value }"
-        :title="`${t(segment.label)}: ${formatNumber(segment.value)}`"
+        :title="t(segment.label)"
       ></div>
     </div>
     <div class="row q-gutter-x-md q-gutter-y-xs q-mt-xs">
-      <div v-for="segment in segments" :key="segment.key" class="row items-center no-wrap text-caption">
-        <span class="publication-swatch" :class="`publication-segment--${segment.key}`"></span>
-        <router-link v-if="segment.to" :to="segment.to" class="legend-link" :title="t('config.statistics.view_list')">
-          {{ t(segment.label) }}
-          <span class="text-weight-medium">{{ formatNumber(segment.value) }}</span>
+      <div v-for="entry in legend" :key="entry.filter" class="row items-center no-wrap text-caption">
+        <span class="publication-swatch" :class="`publication-swatch--${entry.swatch}`"></span>
+        <router-link v-if="entry.to" :to="entry.to" class="legend-link" :title="t('config.statistics.view_list')">
+          {{ t(`documents.filter.${entry.filter}`) }}
+          <span class="text-weight-medium">{{ formatNumber(entry.value) }}</span>
         </router-link>
         <span v-else>
-          {{ t(segment.label) }}
-          <span class="text-weight-medium">{{ formatNumber(segment.value) }}</span>
+          {{ t(`documents.filter.${entry.filter}`) }}
+          <span class="text-weight-medium">{{ formatNumber(entry.value) }}</span>
         </span>
       </div>
     </div>
@@ -32,7 +32,9 @@ import { formatNumber } from 'src/utils/numbers';
 
 /**
  * The share of the documents of a type that are published: up to date, published with a draft
- * ahead, or not published. The three parts partition the total.
+ * ahead, or not published. The three parts of the bar partition the total. The legend gives the
+ * counts of the documents list filters (published, of which with a draft ahead, not published),
+ * so that each count equals the total of the list it links to.
  */
 const props = defineProps<{
   total: number;
@@ -50,18 +52,25 @@ const segments = computed(() => {
   const upToDate = props.published - inEdition;
   const notPublished = Math.max(0, props.total - props.published);
   return [
-    { key: 'up-to-date', label: 'config.statistics.up_to_date', value: upToDate, to: props.listRoute?.('PUBLISHED') },
-    { key: 'in-edition', label: 'config.statistics.in_edition', value: inEdition, to: props.listRoute?.('IN_EDITION') },
-    {
-      key: 'not-published',
-      label: 'config.statistics.not_published',
-      value: notPublished,
-      to: props.listRoute?.('NOT_PUBLISHED'),
-    },
+    { key: 'up-to-date', label: 'config.statistics.up_to_date', value: upToDate },
+    { key: 'in-edition', label: 'documents.filter.IN_EDITION', value: inEdition },
+    { key: 'not-published', label: 'documents.filter.NOT_PUBLISHED', value: notPublished },
   ];
 });
 
-const ariaLabel = computed(() => segments.value.map((s) => `${t(s.label)}: ${s.value}`).join(', '));
+/** the published documents include the ones with a draft ahead: their swatch has both colours */
+const legend = computed(() => {
+  const entries: { filter: StateFilter; swatch: string; value: number }[] = [
+    { filter: 'PUBLISHED', swatch: 'published', value: props.published },
+    { filter: 'IN_EDITION', swatch: 'in-edition', value: Math.min(props.inEdition, props.published) },
+    { filter: 'NOT_PUBLISHED', swatch: 'not-published', value: Math.max(0, props.total - props.published) },
+  ];
+  return entries.map((entry) => ({ ...entry, to: props.listRoute?.(entry.filter) }));
+});
+
+const ariaLabel = computed(() =>
+  legend.value.map((entry) => `${t(`documents.filter.${entry.filter}`)}: ${entry.value}`).join(', '),
+);
 </script>
 
 <style scoped lang="scss">
@@ -90,6 +99,15 @@ $not-published: #dce9f7;
   background: $in-edition;
 }
 .publication-segment--not-published {
+  background: $not-published;
+}
+.publication-swatch--published {
+  background: linear-gradient(90deg, $up-to-date 50%, $in-edition 50%);
+}
+.publication-swatch--in-edition {
+  background: $in-edition;
+}
+.publication-swatch--not-published {
   background: $not-published;
 }
 .publication-swatch {

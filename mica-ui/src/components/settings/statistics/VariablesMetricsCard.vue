@@ -8,8 +8,14 @@
     </q-card-section>
     <q-card-section>
       <div class="row items-baseline no-wrap">
-        <a :href="publishedUrl" class="hero-number" :title="t('config.statistics.view_search')">
-          {{ formatNumber(published) }}
+        <a
+          :href="publishedUrl"
+          target="_blank"
+          rel="noopener"
+          class="hero-number"
+          :title="t('config.statistics.view_search')"
+        >
+          {{ formatNumber(published) }}<q-icon name="open_in_new" size="sm" class="q-ml-xs" />
         </a>
         <div class="q-ml-sm text-grey-7">
           <div class="text-caption text-uppercase">{{ t('config.statistics.published') }}</div>
