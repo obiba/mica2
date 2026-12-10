@@ -2,12 +2,14 @@ package org.obiba.mica.access.domain;
 
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
+import com.google.common.hash.Hashing;
 import org.obiba.mica.core.domain.AbstractAuditableDocument;
 import org.obiba.mica.core.domain.DocumentSet;
 import org.obiba.mica.core.domain.SchemaFormContentAware;
 import org.springframework.data.mongodb.core.mapping.DBRef;
 
 import jakarta.validation.constraints.NotNull;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -34,6 +36,14 @@ public abstract class DataAccessEntity extends AbstractAuditableDocument impleme
   private DocumentSet variablesSet;
 
   private Integer formRevision;
+
+  /**
+   * Hash of the form content, to detect that the content was saved since a client read it. Status changes, action logs
+   * or attachments do not change it.
+   */
+  public static String contentHash(String content) {
+    return Hashing.sha256().hashString(Strings.nullToEmpty(content), StandardCharsets.UTF_8).toString();
+  }
 
   //
   // Accessors

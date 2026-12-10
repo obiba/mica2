@@ -10,6 +10,8 @@
 
 package org.obiba.mica.web.controller;
 
+import org.obiba.mica.access.domain.DataAccessEntity;
+import jakarta.servlet.http.HttpServletResponse;
 import com.google.common.collect.Lists;
 import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.subject.Subject;
@@ -42,10 +44,12 @@ public class DataAccessAmendmentFormController extends BaseDataAccessController 
   private DataAccessAmendmentFormService dataAccessAmendmentFormService;
 
   @GetMapping("/data-access-amendment-form/{id:.+}")
-  public ModelAndView getAmendmentForm(@PathVariable String id,
+  public ModelAndView getAmendmentForm(@PathVariable String id, HttpServletResponse response,
                                        @RequestParam(value = "edit", defaultValue = "false") boolean edit,
                                        @CookieValue(value = "NG_TRANSLATE_LANG_KEY", required = false, defaultValue = "${locale.validatedLocale:en}") String locale,
                                        @RequestParam(value = "language", required = false) String language) {
+    // the page carries the hash of the content it was loaded with: never restore it from a cache
+    response.setHeader("Cache-Control", "no-store");
     Subject subject = SecurityUtils.getSubject();
     if (subject.isAuthenticated()) {
       Map<String, Object> params = newAmendmentParameters(id);
@@ -97,7 +101,7 @@ public class DataAccessAmendmentFormController extends BaseDataAccessController 
   private void addDataAccessAmendmentFormConfiguration(Map<String, Object> params, DataAccessAmendment amendment, boolean readOnly, String locale) {
     DataAccessAmendmentForm dataAccessAmendmentForm = getDataAccessAmendmentForm(amendment);
     params.put("formConfig", new SchemaFormConfig(micaConfigService, dataAccessAmendmentForm, amendment.getContent(), locale, readOnly));
-    params.put("formVersion", amendment.getVersion());
+    params.put("formContentHash", DataAccessEntity.contentHash(amendment.getContent()));
     params.put("accessConfig", getConfig());
     addHasFiles(params, amendment);
   }

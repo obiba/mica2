@@ -10,6 +10,8 @@
 
 package org.obiba.mica.web.controller;
 
+import org.obiba.mica.access.domain.DataAccessEntity;
+import jakarta.servlet.http.HttpServletResponse;
 import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.subject.Subject;
 import org.obiba.mica.access.domain.DataAccessEntityStatus;
@@ -46,10 +48,12 @@ public class DataAccessMainFormController extends BaseDataAccessController {
   private final Pattern amendmentIdPattern = Pattern.compile("-A\\d+$");
 
   @GetMapping("/data-access-form/{id:.+}")
-  public ModelAndView getForm(@PathVariable String id,
+  public ModelAndView getForm(@PathVariable String id, HttpServletResponse response,
                               @RequestParam(value = "edit", defaultValue = "false") boolean edit,
                               @CookieValue(value = "NG_TRANSLATE_LANG_KEY", required = false, defaultValue = "${locale.validatedLocale:en}") String locale,
                               @RequestParam(value = "language", required = false) String language) {
+    // the page carries the hash of the content it was loaded with: never restore it from a cache
+    response.setHeader("Cache-Control", "no-store");
     if (amendmentIdPattern.matcher(id).find()) {
       return new ModelAndView("redirect:/data-access-amendment-form/" + id);
     } else if (feasibilityIdPattern.matcher(id).find()) {
@@ -105,7 +109,7 @@ public class DataAccessMainFormController extends BaseDataAccessController {
   private void addDataAccessFormConfiguration(Map<String, Object> params, DataAccessRequest request, boolean readOnly, String locale) {
     DataAccessForm form = getDataAccessForm(request);
     params.put("formConfig", new SchemaFormConfig(micaConfigService, form, request.getContent(), locale, readOnly));
-    params.put("formVersion", request.getVersion());
+    params.put("formContentHash", DataAccessEntity.contentHash(request.getContent()));
     params.put("accessConfig", new DataAccessConfigBundle(getConfig(), form));
     addHasFiles(params, request);
   }

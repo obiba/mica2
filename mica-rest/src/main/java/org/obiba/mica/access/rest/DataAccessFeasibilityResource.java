@@ -119,15 +119,12 @@ public class DataAccessFeasibilityResource extends DataAccessEntityResource<Data
   @PUT
   @Path("/model")
   @Consumes("application/json")
-  public Response setModel(@QueryParam("version") Long version, String content) {
+  public Response setModel(@QueryParam("contentHash") String contentHash, String content) {
     subjectAclService.checkPermission(getResourcePath(), "EDIT", id);
     DataAccessRequest request = dataAccessRequestService.findById(parentId);
     if (request.isArchived()) throw new BadRequestException("Data access request is archived");
 
-    DataAccessFeasibility feasibility = dataAccessFeasibilityService.findById(id);
-    checkVersion(feasibility, version);
-    feasibility.setContent(content);
-    dataAccessFeasibilityService.save(feasibility);
+    saveContent(() -> dataAccessFeasibilityService.findById(id), dataAccessFeasibilityService::save, contentHash, content);
     return Response.ok().build();
   }
 

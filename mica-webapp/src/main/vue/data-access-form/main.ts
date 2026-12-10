@@ -25,7 +25,7 @@ let form: FormInstance | null = null;
 let formSchema: Record<string, any> = {};
 let messages: FormMessages | null = null;
 let contextPath = '';
-let version: number | null | undefined;
+let contentHash: string | null | undefined;
 
 function mount(selector: string, options: MountOptions): void {
   const el = document.querySelector(selector);
@@ -37,7 +37,9 @@ function mount(selector: string, options: MountOptions): void {
   contextPath = options.contextPath || '';
   messages = options.messages;
   formSchema = options.schema;
-  version = options.version;
+  contentHash = options.contentHash;
+  // a page restored from the back/forward cache holds a stale content hash
+  window.addEventListener('pageshow', (event) => { if (event.persisted) window.location.reload(); });
 
   const i18n = createFormI18n(options.lang);
   const app = createApp(DataAccessForm, {
@@ -126,13 +128,14 @@ function save(id: string, type?: string, aId?: string): void {
   axios
     .put(MicaService.normalizeUrl(url), trimPatterned(formSchema, instance.getModel()), {
       headers: { 'Content-Type': 'application/json' },
-      params: version == null ? undefined : { version },
+      params: contentHash == null ? undefined : { contentHash },
     })
     .then(() => MicaService.redirect(MicaService.normalizeUrl(redirect)))
     .catch((error: any) => {
       // the typed values stay on screen unless the user chooses to reload
       if (error?.response?.status === 409) {
         if (window.confirm(messages!.conflictOnSave)) window.location.reload();
+        else contentHash = null; // the user keeps their values: the next save replaces the other changes
         return;
       }
       MicaService.toastError(messages!.errorOnSave);

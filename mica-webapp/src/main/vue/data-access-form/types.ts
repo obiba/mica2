@@ -22,8 +22,8 @@ export interface MountOptions {
   definition: unknown;
   /** form data */
   model: Record<string, any>;
-  /** version of the stored form data, sent with the save: refused (409) when the form was saved meanwhile */
-  version?: number | null;
+  /** hash of the stored form content, sent with the save: refused (409) when the content was saved meanwhile */
+  contentHash?: string | null;
   readOnly: boolean;
   /** page language (`${.lang}`) */
   lang: string;

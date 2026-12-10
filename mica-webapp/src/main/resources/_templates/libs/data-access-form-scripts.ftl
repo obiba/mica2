@@ -23,7 +23,7 @@
         schema: formSchema,
         definition: formDefinition,
         model: formModel,
-        version: ${(formVersion?c)!"null"},
+        contentHash: ${(formContentHash?has_content)?then('"' + formContentHash + '"', "null")},
         readOnly: formSchema.readOnly,
         lang: '${.lang}',
         contextPath: contextPath,

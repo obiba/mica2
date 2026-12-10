@@ -154,13 +154,11 @@ public class DataAccessRequestResource extends DataAccessEntityResource<DataAcce
   @PUT
   @Path("/model")
   @Consumes("application/json")
-  public Response setModel(@PathParam("id") String id, @QueryParam("version") Long version, String content) {
+  public Response setModel(@PathParam("id") String id, @QueryParam("contentHash") String contentHash, String content) {
     subjectAclService.checkPermission("/data-access-request", "EDIT", id);
     DataAccessRequest request = dataAccessRequestService.findById(id);
     if (request.isArchived()) throw new BadRequestException("Data access request is archived");
-    checkVersion(request, version);
-    request.setContent(content);
-    dataAccessRequestService.save(request);
+    saveContent(() -> dataAccessRequestService.findById(id), dataAccessRequestService::save, contentHash, content);
     return Response.ok().build();
   }
 

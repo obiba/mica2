@@ -23,6 +23,8 @@ import jakarta.ws.rs.core.StreamingOutput;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public abstract class DataAccessEntityResource<T extends DataAccessEntity> {
 
@@ -65,13 +67,22 @@ public abstract class DataAccessEntityResource<T extends DataAccessEntity> {
     this.schemaFormContentFileService = schemaFormContentFileService;
   }
 
+  private static final Object CONTENT_LOCK = new Object();
+
   /**
-   * 409 when the entity was saved since the client read it. The version is optional (API clients), the form page
-   * sends the one it was loaded with.
+   * Saves the form content, 409 when the content was saved since the client read it. The content hash is optional
+   * (API clients), the form page sends the one of the content it was loaded with.
    */
-  protected static void checkVersion(DataAccessEntity entity, Long version) {
-    if (version != null && !version.equals(entity.getVersion())) {
-      throw new ClientErrorException("The form was saved by someone else in the meantime", Response.Status.CONFLICT);
+  protected static <E extends DataAccessEntity> void saveContent(Supplier<E> finder, Consumer<E> saver, String contentHash, String content) {
+    // ponytail: JVM-wide lock so that the check and the save of two concurrent saves do not interleave; assumes a
+    // single Mica instance, would need a conditional update on the content if several instances write the forms
+    synchronized (CONTENT_LOCK) {
+      E entity = finder.get();
+      if (contentHash != null && !contentHash.equals(DataAccessEntity.contentHash(entity.getContent()))) {
+        throw new ClientErrorException("The form was saved by someone else in the meantime", Response.Status.CONFLICT);
+      }
+      entity.setContent(content);
+      saver.accept(entity);
     }
   }
 
