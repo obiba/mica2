@@ -164,14 +164,15 @@ public class DataAccessRequestResource extends DataAccessEntityResource<DataAcce
 
   @PUT
   @Timed
-  public Response put(@PathParam("id") String id, Mica.DataAccessRequestDto dto) {
+  public Response put(@PathParam("id") String id, @QueryParam("contentHash") String contentHash, Mica.DataAccessRequestDto dto) {
     subjectAclService.checkPermission("/data-access-request", "EDIT", id);
     if (!id.equals(dto.getId())) throw new BadRequestException();
     DataAccessRequest originalRequest = dataAccessRequestService.findById(id);
     if (originalRequest.isArchived()) throw new BadRequestException("Data access request is archived");
 
     DataAccessRequest request = dtos.fromDto(dto);
-    dataAccessRequestService.save(request);
+    // check the stored content, but save the whole request from the DTO
+    saveContent(() -> dataAccessRequestService.findById(id), stored -> dataAccessRequestService.save(request), contentHash, request.getContent());
     return Response.noContent().build();
   }
 
