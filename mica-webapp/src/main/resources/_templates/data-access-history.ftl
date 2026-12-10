@@ -212,9 +212,13 @@
         });
         $('#action-add-submit').click(function() {
           let action = {
-            text: $('#action-text').val(),
-            date: $('#action-date').val()
+            text: $('#action-text').val().trim(),
+            date: $('#action-date').val().trim()
           };
+          if (!action.text || !action.date) {
+            MicaService.toastWarning('${messageJs("field-required")}: ' + (action.text ? '${messageJs("date")}' : '${messageJs("action")}'));
+            return;
+          }
           DataAccessService.addAction('${dar.id?js_string}', action);
         });
     });
