@@ -1,14 +1,31 @@
 <template>
-  <q-dialog v-model="show" persistent @before-show="initialize">
-    <q-card class="dialog-lg">
-      <q-card-section>
-        <div class="text-h6">{{ title }}</div>
-        <div v-if="population && isDce" class="text-caption text-grey-7">
-          {{ t('study.population') }}: {{ localized(population.name, locale) || population.id }}
+  <q-dialog v-model="show" persistent :maximized="maximized" @before-show="initialize">
+    <q-card :class="maximized ? 'column no-wrap' : 'dialog-lg'">
+      <q-card-section class="row items-start no-wrap">
+        <div>
+          <div class="text-h6">{{ title }}</div>
+          <div v-if="population && isDce" class="text-caption text-grey-7">
+            {{ t('study.population') }}: {{ localized(population.name, locale) || population.id }}
+          </div>
         </div>
+        <q-space />
+        <q-btn
+          flat
+          dense
+          round
+          size="sm"
+          :icon="maximized ? 'close_fullscreen' : 'open_in_full'"
+          :aria-label="t(maximized ? 'exit_full_page' : 'full_page')"
+          @click="maximized = !maximized"
+        >
+          <q-tooltip>{{ t(maximized ? 'exit_full_page' : 'full_page') }}</q-tooltip>
+        </q-btn>
+        <q-btn flat dense round size="sm" icon="close" :aria-label="t('close')" @click="onCancel">
+          <q-tooltip>{{ t('close') }}</q-tooltip>
+        </q-btn>
       </q-card-section>
       <q-separator />
-      <q-card-section style="max-height: 70vh" class="scroll">
+      <q-card-section :class="maximized ? 'col scroll' : 'scroll'" :style="maximized ? '' : 'max-height: 70vh'">
         <entity-json-form
           v-if="item"
           ref="form"
@@ -67,6 +84,8 @@ interface Props {
 
 const props = defineProps<Props>();
 const show = defineModel<boolean>({ required: true });
+/** the dialog expanded to the full page */
+const maximized = ref(false);
 const emit = defineEmits<{ saved: [populationId: string, dceId?: string] }>();
 const documentsStore = useDocumentsStore();
 const systemStore = useSystemStore();
