@@ -226,15 +226,24 @@
 <#include "libs/data-access-scripts.ftl">
 <!-- page script -->
 <script>
+    // accent-insensitive search: the searched text, as the cells text, without diacritics
+    const removeAccents = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const searchTypes = $.fn.dataTable.ext.type.search;
+    const searchString = searchTypes.string, searchHtml = searchTypes.html;
+    searchTypes.string = (data) => typeof data === 'string' ? removeAccents(searchString(data)) : searchString(data);
+    searchTypes.html = (data) => typeof data === 'string' ? removeAccents(searchHtml(data)) : searchHtml(data);
+    // tables init completes once their language file is loaded
+    $(document).on('init.dt', (e, settings) => {
+      const api = new $.fn.dataTable.Api(settings);
+      $(settings.nTableWrapper).find('.dataTables_filter input').off('keyup.DT input.DT search.DT paste.DT cut.DT')
+        .on('input', function () { api.search(removeAccents(this.value)).draw(); });
+    });
     $(function () {
-      let options = dataTablesDefaultOpts;
+      // copies: the shared options are also used by the users table
       <#if users??>
-        options.order = [[3, 'desc']];
-        $("#dars").DataTable(options);
+        $("#dars").DataTable({ ...dataTablesDefaultOpts, order: [[3, 'desc']] });
       <#else>
-        options = dataTablesSortSearchOpts;
-        options.order = [[2, 'desc']];
-        $("#dars").DataTable(options);
+        $("#dars").DataTable({ ...dataTablesSortSearchOpts, order: [[2, 'desc']] });
       </#if>
       $("#users").DataTable(dataTablesDefaultOpts);
     });

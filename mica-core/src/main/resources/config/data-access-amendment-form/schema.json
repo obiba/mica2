@@ -81,12 +81,12 @@
     "email": {
       "title": "t(data-access-amendment.default.institution-email)",
       "type": "string",
-      "pattern": "^\\S+@\\S+$"
+      "pattern": "^\\s*\\S+@\\S+\\s*$"
     },
     "emailAlt": {
       "title": "t(data-access-amendment.default.email-alt)",
       "type": "string",
-      "pattern": "^\\S+@\\S+$"
+      "pattern": "^\\s*\\S+@\\S+\\s*$"
     },
     "mailingAddress": {
       "title": "t(data-access-amendment.default.address)",
@@ -115,7 +115,7 @@
     "repEmail": {
       "title": "t(data-access-amendment.default.institution-email)",
       "type": "string",
-      "pattern": "^\\S+@\\S+$"
+      "pattern": "^\\s*\\S+@\\S+\\s*$"
     },
     "repMailingAddress": {
       "title": "t(data-access-amendment.default.address)",
@@ -157,7 +157,7 @@
           "email": {
             "title": "t(data-access-amendment.default.email)",
             "type": "string",
-            "pattern": "^\\S+@\\S+$"
+            "pattern": "^\\s*\\S+@\\S+\\s*$"
           }
         },
         "required": [
@@ -191,7 +191,7 @@
           "email": {
             "title": "t(data-access-amendment.default.email)",
             "type": "string",
-            "pattern": "^\\S+@\\S+$"
+            "pattern": "^\\s*\\S+@\\S+\\s*$"
           }
         },
         "required": [

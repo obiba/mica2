@@ -15,6 +15,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Sets;
 import org.apache.shiro.SecurityUtils;
 import org.apache.shiro.subject.Subject;
+import org.obiba.mica.access.domain.ActionLog;
 import org.obiba.mica.access.domain.DataAccessCollaborator;
 import org.obiba.mica.access.domain.DataAccessRequest;
 import org.obiba.mica.access.domain.DataAccessRequestTimeline;
@@ -128,6 +129,10 @@ public class DataAccessController extends BaseDataAccessController {
       params.put("permissions", permissions);
 
       params.put("statusChangeEvents", getFormStatusChangeEvents(params));
+      // full names of the actions log authors (the username when there is no profile)
+      params.put("actionAuthors", getDataAccessRequest(params).getActionLogHistory().stream()
+        .map(ActionLog::getAuthor).distinct()
+        .collect(Collectors.toMap(a -> a, a -> getUserProfileMap(a).get("fullName"))));
 
       return new ModelAndView("data-access-history", params);
     } else {

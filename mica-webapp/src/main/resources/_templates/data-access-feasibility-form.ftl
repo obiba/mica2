@@ -93,7 +93,7 @@
                               onclick="MicaDataAccessForm.validate()"><@message "validate"/></button>
                     <#elseif feasibility.status == "SUBMITTED">
                       <button type="button" class="btn btn-primary"
-                              onclick="DataAccessService.reopen('${dar.id}', 'feasibility', '${feasibility.id}')"><@message "reopen"/></button>
+                              data-bs-toggle="modal" data-bs-target="#modal-reopen"><@message "reopen"/></button>
                       <button type="button" class="btn btn-success" data-bs-toggle="modal"
                               data-bs-target="#modal-approve"><@message "approve"/></button>
                       <button type="button" class="btn btn-danger" data-bs-toggle="modal"
@@ -162,6 +162,31 @@
                   <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><@message "cancel"/></button>
                   <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
                           onclick="MicaDataAccessForm.submit('${dar.id}', 'feasibility', '${feasibility.id}')"><@message "confirm"/></button>
+                </div>
+              </div>
+              <!-- /.modal-content -->
+            </div>
+            <!-- /.modal-dialog -->
+          </div>
+          <!-- /.modal -->
+
+          <!-- Confirm reopen modal -->
+          <div class="modal fade" id="modal-reopen">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title"><@message "confirm-reopen-title"/></h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
+
+                  </button>
+                </div>
+                <div class="modal-body">
+                  <p><@message "confirm-feasibility-reopen-text"/></p>
+                </div>
+                <div class="modal-footer justify-content-between">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><@message "cancel"/></button>
+                  <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                          onclick="DataAccessService.reopen('${dar.id}', 'feasibility', '${feasibility.id}')"><@message "confirm"/></button>
                 </div>
               </div>
               <!-- /.modal-content -->

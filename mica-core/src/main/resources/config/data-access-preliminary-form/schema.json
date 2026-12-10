@@ -20,12 +20,12 @@
     "email": {
       "title": "t(data-access-request.default.institution-email)",
       "type": "string",
-      "pattern": "^\\S+@\\S+$"
+      "pattern": "^\\s*\\S+@\\S+\\s*$"
     },
     "emailAlt": {
       "title": "t(data-access-request.default.email-alt)",
       "type": "string",
-      "pattern": "^\\S+@\\S+$"
+      "pattern": "^\\s*\\S+@\\S+\\s*$"
     },
     "mailingAddress": {
       "title": "t(data-access-request.default.address)",
@@ -54,7 +54,7 @@
     "repEmail": {
       "title": "t(data-access-request.default.institution-email)",
       "type": "string",
-      "pattern": "^\\S+@\\S+$"
+      "pattern": "^\\s*\\S+@\\S+\\s*$"
     },
     "repMailingAddress": {
       "title": "t(data-access-request.default.address)",

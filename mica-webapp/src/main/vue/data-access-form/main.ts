@@ -22,6 +22,7 @@ const QUASAR_LANGS: Record<string, any> = { en: langEn, fr: langFr };
 type FormInstance = ComponentPublicInstance & { validate(): boolean; getModel(): Record<string, any>; getErrors(): ErrorObject[] };
 
 let form: FormInstance | null = null;
+let formSchema: Record<string, any> = {};
 let messages: FormMessages | null = null;
 let contextPath = '';
 
@@ -34,6 +35,7 @@ function mount(selector: string, options: MountOptions): void {
   el.classList.add(ROOT_CLASS);
   contextPath = options.contextPath || '';
   messages = options.messages;
+  formSchema = options.schema;
 
   const i18n = createFormI18n(options.lang);
   const app = createApp(DataAccessForm, {
@@ -53,6 +55,39 @@ function mount(selector: string, options: MountOptions): void {
   form = app.mount(el) as FormInstance;
 
   loadMicaTranslations(i18n, contextPath, options.lang).catch((error) => console.warn('[data-access-form]', error));
+}
+
+/**
+ * The model with the text of the fields constrained by a pattern (emails...) trimmed: an address copied and pasted
+ * often comes with a space, that the pattern accepts.
+ */
+export function trimPatterned(schema: Record<string, any> | undefined, value: any, root = schema): any {
+  const schemas = branches(schema, root);
+  if (typeof value === 'string') return schemas.some((s) => s.pattern) ? value.trim() : value;
+  if (Array.isArray(value)) {
+    return value.map((item) => trimPatterned({ allOf: schemas.map((s) => s.items).filter(Boolean) }, item, root));
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) =>
+      [key, trimPatterned({ allOf: schemas.map((s) => s.properties?.[key]).filter(Boolean) }, item, root)]));
+  }
+  return value;
+}
+
+/** the schema and every subschema that may apply to the same value: combinators, conditionals, dependencies, local $ref */
+function branches(schema: any, root: any, seen = new Set<any>()): any[] {
+  if (!schema || typeof schema !== 'object' || seen.has(schema)) return [];
+  seen.add(schema);
+  const subs = [
+    ...(schema.allOf || []), ...(schema.anyOf || []), ...(schema.oneOf || []),
+    schema.if, schema.then, schema.else,
+    ...Object.values(schema.dependencies || {}).filter((d) => !Array.isArray(d)),
+    ...Object.values(schema.dependentSchemas || {}),
+    typeof schema.$ref === 'string' && schema.$ref.startsWith('#')
+      ? schema.$ref.slice(1).split('/').filter(Boolean).reduce((node: any, key: string) => node?.[key.replace(/~1/g, '/').replace(/~0/g, '~')], root)
+      : undefined,
+  ];
+  return [schema, ...subs.flatMap((sub) => branches(sub, root, seen))];
 }
 
 /** current validation errors (AJV-shaped), for support / debugging from the browser console */
@@ -87,7 +122,7 @@ function save(id: string, type?: string, aId?: string): void {
     redirect = `/data-access-${type}-form/${aId}`;
   }
   axios
-    .put(MicaService.normalizeUrl(url), instance.getModel(), { headers: { 'Content-Type': 'application/json' } })
+    .put(MicaService.normalizeUrl(url), trimPatterned(formSchema, instance.getModel()), { headers: { 'Content-Type': 'application/json' } })
     .then(() => MicaService.redirect(MicaService.normalizeUrl(redirect)))
     .catch((response: unknown) => {
       MicaService.toastError(messages!.errorOnSave);

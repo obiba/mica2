@@ -130,10 +130,10 @@
                               data-bs-target="#modal-cancel-reject"><@message "cancel-rejection"/></button>
                     <#else>
                       <button type="button" class="btn btn-primary"
-                              onclick="DataAccessService.reopen('${dar.id}', 'amendment', '${amendment.id}')"><@message "reopen"/></button>
+                              data-bs-toggle="modal" data-bs-target="#modal-reopen"><@message "reopen"/></button>
                       <#if (amendment.status == "SUBMITTED" && accessConfig.withReview)>
                         <button type="button" class="btn btn-primary"
-                                onclick="DataAccessService.review('${dar.id}', 'amendment', '${amendment.id}')"><@message "review"/></button>
+                                data-bs-toggle="modal" data-bs-target="#modal-review"><@message "review"/></button>
                       <#elseif amendment.status == "REVIEWED" || (amendment.status == "SUBMITTED" && !accessConfig.withReview)>
                         <button type="button" class="btn btn-success" data-bs-toggle="modal"
                                 data-bs-target="#modal-approve"><@message "approve"/></button>
@@ -202,6 +202,56 @@
                   <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><@message "cancel"/></button>
                   <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
                           onclick="MicaDataAccessForm.submit('${dar.id}', 'amendment', '${amendment.id}')"><@message "confirm"/></button>
+                </div>
+              </div>
+              <!-- /.modal-content -->
+            </div>
+            <!-- /.modal-dialog -->
+          </div>
+          <!-- /.modal -->
+
+          <!-- Confirm reopen modal -->
+          <div class="modal fade" id="modal-reopen">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title"><@message "confirm-reopen-title"/></h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
+
+                  </button>
+                </div>
+                <div class="modal-body">
+                  <p><@message "confirm-amendment-reopen-text"/></p>
+                </div>
+                <div class="modal-footer justify-content-between">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><@message "cancel"/></button>
+                  <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                          onclick="DataAccessService.reopen('${dar.id}', 'amendment', '${amendment.id}')"><@message "confirm"/></button>
+                </div>
+              </div>
+              <!-- /.modal-content -->
+            </div>
+            <!-- /.modal-dialog -->
+          </div>
+          <!-- /.modal -->
+
+          <!-- Confirm review modal -->
+          <div class="modal fade" id="modal-review">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h4 class="modal-title"><@message "confirm-review-title"/></h4>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">
+
+                  </button>
+                </div>
+                <div class="modal-body">
+                  <p><@message "confirm-amendment-review-text"/></p>
+                </div>
+                <div class="modal-footer justify-content-between">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><@message "cancel"/></button>
+                  <button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+                          onclick="DataAccessService.review('${dar.id}', 'amendment', '${amendment.id}')"><@message "confirm"/></button>
                 </div>
               </div>
               <!-- /.modal-content -->

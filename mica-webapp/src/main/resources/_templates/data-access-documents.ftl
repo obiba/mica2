@@ -183,17 +183,33 @@
       }
     }).prop('disabled', true);
   });
+  // only the latest selected file may fill in the form: a slower earlier upload is ignored
+  var uploadSeq = 0;
   var handleFiles = function(files) {
     for (var i = 0; i < files.length; i++) {
       var file = files[i];
+      var seq = ++uploadSeq;
+      $('#file-id').val('');
+      $('#upload-document-submit').prop('disabled', true);
+      if (file.size === 0) {
+        $('#progress').hide();
+        $('#file-field').val('');
+        MicaService.toastWarning('${messageJs("empty-file")}: ' + file.name);
+        return;
+      }
       $('#progress-text').text(file.name);
-      $('#progress-bar').css('width', '0%');
+      $('#progress-bar').css('width', '0%').removeClass('bg-danger').addClass('bg-success');
       $('#progress').show();
       FilesService.uploadTempFile(file, function(fileId) {
+        if (seq !== uploadSeq) return;
         $('#file-id').val(fileId);
-      }, function(percentCompleted) {
-        $('#progress-bar').css('width', percentCompleted + '%');
         $('#upload-document-submit').prop('disabled', false);
+      }, function(percentCompleted) {
+        if (seq !== uploadSeq) return;
+        $('#progress-bar').css('width', percentCompleted + '%');
+      }, function() {
+        if (seq !== uploadSeq) return;
+        $('#progress-bar').css('width', '100%').removeClass('bg-success').addClass('bg-danger');
       });
     }
   }

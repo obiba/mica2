@@ -132,7 +132,7 @@
                     <#list dar.actionLogHistory as act>
                       <tr>
                         <td>${act.action}</td>
-                        <td>${act.author}</td>
+                        <td>${actionAuthors[act.author]!act.author}</td>
                         <td data-sort="${act.changedOn.toString()}" class="moment-date">${act.changedOn.toString()}</td>
                       </tr>
                     </#list>
@@ -212,9 +212,13 @@
         });
         $('#action-add-submit').click(function() {
           let action = {
-            text: $('#action-text').val(),
-            date: $('#action-date').val()
+            text: $('#action-text').val().trim(),
+            date: $('#action-date').val().trim()
           };
+          if (!action.text || !action.date) {
+            MicaService.toastWarning('${messageJs("field-required")}: ' + (action.text ? '${messageJs("date")}' : '${messageJs("action")}'));
+            return;
+          }
           DataAccessService.addAction('${dar.id?js_string}', action);
         });
     });

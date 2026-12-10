@@ -138,6 +138,36 @@ describe('MicaDataAccessForm', () => {
     expect(MicaService.toastError).toHaveBeenCalledWith('save failed');
   });
 
+  it('trims the text of the fields constrained by a pattern', async () => {
+    const { trimPatterned } = await import('./main');
+    const emailSchema = {
+      type: 'object',
+      properties: {
+        email: { type: 'string', pattern: '^\\s*\\S+@\\S+\\s*$' },
+        name: { type: 'string' },
+        staff: { type: 'array', items: { type: 'object', properties: { email: { type: 'string', pattern: '^\\S+@\\S+$' } } } },
+      },
+    };
+    expect(trimPatterned(emailSchema, { email: ' a@b.org ', name: ' Jane ', staff: [{ email: 'c@d.org\t' }], other: 1 }))
+      .toEqual({ email: 'a@b.org', name: ' Jane ', staff: [{ email: 'c@d.org' }], other: 1 });
+  });
+
+  it('trims the patterned fields of conditional and referenced schemas', async () => {
+    const { trimPatterned } = await import('./main');
+    const email = { type: 'string', pattern: '^\\s*\\S+@\\S+\\s*$' };
+    const schema = {
+      definitions: { contact: { type: 'object', properties: { email } } },
+      type: 'object',
+      properties: { pi: { $ref: '#/definitions/contact' }, name: { type: 'string' } },
+      if: { properties: { hasRep: { const: true } } },
+      then: { properties: { repEmail: email } },
+      allOf: [{ properties: { other: { anyOf: [email] } } }],
+      dependencies: { name: { properties: { backup: email } } },
+    };
+    expect(trimPatterned(schema, { pi: { email: ' a@b.org ' }, name: ' Jane ', hasRep: true, repEmail: ' r@x.org ', other: ' o@x.org', backup: 'b@x.org ' }))
+      .toEqual({ pi: { email: 'a@b.org' }, name: ' Jane ', hasRep: true, repEmail: 'r@x.org', other: 'o@x.org', backup: 'b@x.org' });
+  });
+
   it('submits and approves only a valid form', async () => {
     mountForm({});
     await flush();
