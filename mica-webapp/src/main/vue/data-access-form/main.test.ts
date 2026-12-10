@@ -138,6 +138,20 @@ describe('MicaDataAccessForm', () => {
     expect(MicaService.toastError).toHaveBeenCalledWith('save failed');
   });
 
+  it('trims the text of the fields constrained by a pattern', async () => {
+    const { trimPatterned } = await import('./main');
+    const emailSchema = {
+      type: 'object',
+      properties: {
+        email: { type: 'string', pattern: '^\\s*\\S+@\\S+\\s*$' },
+        name: { type: 'string' },
+        staff: { type: 'array', items: { type: 'object', properties: { email: { type: 'string', pattern: '^\\S+@\\S+$' } } } },
+      },
+    };
+    expect(trimPatterned(emailSchema, { email: ' a@b.org ', name: ' Jane ', staff: [{ email: 'c@d.org\t' }], other: 1 }))
+      .toEqual({ email: 'a@b.org', name: ' Jane ', staff: [{ email: 'c@d.org' }], other: 1 });
+  });
+
   it('submits and approves only a valid form', async () => {
     mountForm({});
     await flush();

@@ -2670,5 +2670,44 @@
     "no-annotations": "There are no annotations.",
     "no-taxonomies-configured": "To configure a subset of taxonomies, go to <a href='#/admin/general'><u>Administration / General / Taxonomies for Annotation by Vocabulary</u></a> section.",
     "not-in-filtered-taxonomies": "Annotation is using a taxonomy that is not configured."
+  },
+  "email": {
+    "error": {
+      "pattern": "Enter a valid email address"
+    }
+  },
+  "emailAlt": {
+    "error": {
+      "pattern": "Enter a valid email address"
+    }
+  },
+  "repEmail": {
+    "error": {
+      "pattern": "Enter a valid email address"
+    }
+  },
+  "piEmail": {
+    "error": {
+      "pattern": "Enter a valid email address"
+    }
+  },
+  "staff": {
+    "email": {
+      "error": {
+        "pattern": "Enter a valid email address"
+      }
+    }
+  },
+  "students": {
+    "email": {
+      "error": {
+        "pattern": "Enter a valid email address"
+      }
+    }
+  },
+  "projectWebsite": {
+    "error": {
+      "pattern": "Enter a valid web address, starting with http:// or https://"
+    }
   }
 }

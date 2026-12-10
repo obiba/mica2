@@ -63,7 +63,7 @@
     "piEmail": {
       "title": "t(data-access-feasibility.default.pi-email)",
       "type": "string",
-      "pattern": "^\\S+@\\S+$"
+      "pattern": "^\\s*\\S+@\\S+\\s*$"
     },
     "piPhone": {
       "title": "t(data-access-feasibility.default.pi-phone)",

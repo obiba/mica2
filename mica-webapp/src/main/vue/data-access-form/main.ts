@@ -22,6 +22,7 @@ const QUASAR_LANGS: Record<string, any> = { en: langEn, fr: langFr };
 type FormInstance = ComponentPublicInstance & { validate(): boolean; getModel(): Record<string, any>; getErrors(): ErrorObject[] };
 
 let form: FormInstance | null = null;
+let formSchema: Record<string, any> = {};
 let messages: FormMessages | null = null;
 let contextPath = '';
 
@@ -34,6 +35,7 @@ function mount(selector: string, options: MountOptions): void {
   el.classList.add(ROOT_CLASS);
   contextPath = options.contextPath || '';
   messages = options.messages;
+  formSchema = options.schema;
 
   const i18n = createFormI18n(options.lang);
   const app = createApp(DataAccessForm, {
@@ -53,6 +55,19 @@ function mount(selector: string, options: MountOptions): void {
   form = app.mount(el) as FormInstance;
 
   loadMicaTranslations(i18n, contextPath, options.lang).catch((error) => console.warn('[data-access-form]', error));
+}
+
+/**
+ * The model with the text of the fields constrained by a pattern (emails...) trimmed: an address copied and pasted
+ * often comes with a space, that the pattern accepts.
+ */
+export function trimPatterned(schema: Record<string, any> | undefined, value: any): any {
+  if (typeof value === 'string') return schema?.pattern ? value.trim() : value;
+  if (Array.isArray(value)) return value.map((item) => trimPatterned(schema?.items, item));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, trimPatterned(schema?.properties?.[key], item)]));
+  }
+  return value;
 }
 
 /** current validation errors (AJV-shaped), for support / debugging from the browser console */
@@ -87,7 +102,7 @@ function save(id: string, type?: string, aId?: string): void {
     redirect = `/data-access-${type}-form/${aId}`;
   }
   axios
-    .put(MicaService.normalizeUrl(url), instance.getModel(), { headers: { 'Content-Type': 'application/json' } })
+    .put(MicaService.normalizeUrl(url), trimPatterned(formSchema, instance.getModel()), { headers: { 'Content-Type': 'application/json' } })
     .then(() => MicaService.redirect(MicaService.normalizeUrl(redirect)))
     .catch((response: unknown) => {
       MicaService.toastError(messages!.errorOnSave);

@@ -2669,6 +2669,44 @@
     "no-annotations": "Il n'y a aucune annotation.",
     "no-taxonomies-configured": "Pour configurer un sous-ensemble de taxonomies, rendez-vous dans la section <a href='#/admin/general'><u>Administration / General / Taxonomies pour l'annotation par vocabulaire</u></a>.",
     "not-in-filtered-taxonomies": "L'annotation utilise une taxonomie qui n'est pas configurée."
+  },
+  "email": {
+    "error": {
+      "pattern": "Saisissez une adresse courriel valide"
+    }
+  },
+  "emailAlt": {
+    "error": {
+      "pattern": "Saisissez une adresse courriel valide"
+    }
+  },
+  "repEmail": {
+    "error": {
+      "pattern": "Saisissez une adresse courriel valide"
+    }
+  },
+  "piEmail": {
+    "error": {
+      "pattern": "Saisissez une adresse courriel valide"
+    }
+  },
+  "staff": {
+    "email": {
+      "error": {
+        "pattern": "Saisissez une adresse courriel valide"
+      }
+    }
+  },
+  "students": {
+    "email": {
+      "error": {
+        "pattern": "Saisissez une adresse courriel valide"
+      }
+    }
+  },
+  "projectWebsite": {
+    "error": {
+      "pattern": "Saisissez une adresse web valide, commençant par http:// ou https://"
+    }
   }
-
 }
