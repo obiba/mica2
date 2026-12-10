@@ -967,7 +967,7 @@ class FilesService {
    * @param onsuccess
    * @param onprogress
    */
-  static uploadTempFile(file, onsuccess, onprogress) {
+  static uploadTempFile(file, onsuccess, onprogress, onerror) {
     let data = new FormData();
     data.append('file', file);
     let config = {
@@ -986,6 +986,7 @@ class FilesService {
       .catch(response => {
         console.dir(response);
         MicaService.toastError('File upload failed.');
+        if (onerror) onerror(response);
       });
   }
 }

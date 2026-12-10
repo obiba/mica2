@@ -186,14 +186,24 @@
   var handleFiles = function(files) {
     for (var i = 0; i < files.length; i++) {
       var file = files[i];
+      $('#file-id').val('');
+      $('#upload-document-submit').prop('disabled', true);
+      if (file.size === 0) {
+        $('#progress').hide();
+        $('#file-field').val('');
+        MicaService.toastWarning('${messageJs("empty-file")}: ' + file.name);
+        return;
+      }
       $('#progress-text').text(file.name);
-      $('#progress-bar').css('width', '0%');
+      $('#progress-bar').css('width', '0%').removeClass('bg-danger').addClass('bg-success');
       $('#progress').show();
       FilesService.uploadTempFile(file, function(fileId) {
         $('#file-id').val(fileId);
+        $('#upload-document-submit').prop('disabled', false);
       }, function(percentCompleted) {
         $('#progress-bar').css('width', percentCompleted + '%');
-        $('#upload-document-submit').prop('disabled', false);
+      }, function() {
+        $('#progress-bar').css('width', '100%').removeClass('bg-success').addClass('bg-danger');
       });
     }
   }
