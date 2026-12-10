@@ -84,6 +84,7 @@ final class UischemaDefinition {
         } else {
           section.put("title", label);
         }
+        markConditional(section, element.get("rules"));
         addElements(section.putArray(ITEMS), element, keyPrefix, schema);
         break;
     }
@@ -94,7 +95,10 @@ final class UischemaDefinition {
     if (key == null) return;
     ObjectNode item = items.addObject();
     item.put("key", key);
-    JsonNode itemSchema = itemSchemaOf(schemaOf(schema, control.get("scope")));
+    JsonNode propertySchema = schemaOf(schema, control.get("scope"));
+    markConditional(item, control.get("rules"));
+    if (propertySchema != null) markConditional(item, propertySchema.get("rules"));
+    JsonNode itemSchema = itemSchemaOf(propertySchema);
     JsonNode options = control.get("options");
     if (options != null && options.has(ITEMS) && options.get(ITEMS).isObject()) {
       // the UI schema of one item of the list, its scopes relative to the item
@@ -103,6 +107,14 @@ final class UischemaDefinition {
       // the default item layout: one control per property of the item
       addProperties(item.putArray(ITEMS), itemSchema, key + "[].");
     }
+  }
+
+  /**
+   * An element with a {@code visible} rule is marked {@code conditional}: the form clears the values of the
+   * controls it hides, so the exporter skips a conditional element without data.
+   */
+  private static void markConditional(ObjectNode item, JsonNode rules) {
+    if (rules != null && rules.hasNonNull("visible")) item.put("conditional", true);
   }
 
   /** the keyed items of the properties of an object schema, the lists of objects among them with their own items */

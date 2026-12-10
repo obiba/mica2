@@ -119,6 +119,9 @@ public class DataAccessEntityExporter {
    * @param modelObject
    */
   private void traverseObject(XWPFDocument document, JsonNode node, JsonNode modelObject) {
+    // hidden by a form rule: the form cleared its values
+    // ponytail: a shown but unfilled conditional element is skipped too, evaluate the rules (angular-expressions) if it matters
+    if (node.path("conditional").asBoolean() && !hasValue(node, modelObject)) return;
     if (node.has("key")) {
       String key = node.get("key").asText();
       JsonNode keySchema = getKeySchema(key);
@@ -145,6 +148,20 @@ public class DataAccessEntityExporter {
     } else {
       log.warn("Unknown data access form definition node: {}", node);
     }
+  }
+
+  /** whether the item, or any keyed item of a section, has a value in the model */
+  private boolean hasValue(JsonNode node, JsonNode modelObject) {
+    if (node.isTextual() || node.has("key")) {
+      JsonNode value = getModelValue(modelObject, node.isTextual() ? node.asText() : node.get("key").asText());
+      return value != null && !value.isNull() && !(value.isContainerNode() && value.isEmpty()) && !(value.isTextual() && value.asText().isEmpty());
+    }
+    JsonNode items = node.has("tabs") ? node.get("tabs") : node.get("items");
+    if (items == null) return false;
+    for (JsonNode item : items) {
+      if (hasValue(item, modelObject)) return true;
+    }
+    return false;
   }
 
   /**
