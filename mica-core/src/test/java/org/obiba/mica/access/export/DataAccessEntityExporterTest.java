@@ -22,6 +22,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class DataAccessEntityExporterTest {
@@ -127,6 +128,22 @@ public class DataAccessEntityExporterTest {
       .build();
     String text = text(exporter.export("Test", "Approved", "000"));
     assertTrue(text.contains("Senior"), text);
+  }
+
+  @Test
+  public void test_rule_hidden_sections_skipped() throws IOException {
+    // the amendment form shows the section of a modification when it is ticked, and clears the others
+    DataAccessEntityExporter exporter = DataAccessEntityExporter.newBuilder()
+      .schema(readFileFromClasspath("config/data-access-amendment-form/schema.json"))
+      .definition(readFileFromClasspath("config/data-access-amendment-form/uischema.json"))
+      .model("{\"modificationNature\": [\"IB\"], \"repName\": \"Joe\"}")
+      .wordConfig(new JSONObject(readFileFromClasspath("config/data-access-amendment-form/export-word.json")))
+      .build();
+    String text = text(exporter.export("Test", "Approved", "000"));
+    assertTrue(text.contains("label.4.text"), text);
+    assertTrue(text.contains("Joe"), text);
+    assertFalse(text.contains("label.3.text"), text);
+    assertFalse(text.contains("label.5.text"), text);
   }
 
   /** the texts of the paragraphs and of the table cells of the document */
