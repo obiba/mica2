@@ -110,11 +110,11 @@ final class UischemaDefinition {
   }
 
   /**
-   * An element with a {@code visible} or {@code enabled} rule is marked {@code conditional}: the form clears
-   * the values of the controls it hides, so the exporter skips a conditional element without data.
+   * An element with a {@code visible} rule is marked {@code conditional}: the form clears the values of the
+   * controls it hides, so the exporter skips a conditional element without data.
    */
   private static void markConditional(ObjectNode item, JsonNode rules) {
-    if (rules != null && (rules.hasNonNull("visible") || rules.hasNonNull("enabled"))) item.put("conditional", true);
+    if (rules != null && rules.hasNonNull("visible")) item.put("conditional", true);
   }
 
   /** the keyed items of the properties of an object schema, the lists of objects among them with their own items */
