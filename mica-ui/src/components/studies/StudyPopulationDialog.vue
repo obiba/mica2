@@ -13,13 +13,14 @@
           flat
           dense
           round
+          size="sm"
           :icon="maximized ? 'close_fullscreen' : 'open_in_full'"
           :aria-label="t(maximized ? 'exit_full_page' : 'full_page')"
           @click="maximized = !maximized"
         >
           <q-tooltip>{{ t(maximized ? 'exit_full_page' : 'full_page') }}</q-tooltip>
         </q-btn>
-        <q-btn flat dense round icon="close" :aria-label="t('close')" @click="onCancel">
+        <q-btn flat dense round size="sm" icon="close" :aria-label="t('close')" @click="onCancel">
           <q-tooltip>{{ t('close') }}</q-tooltip>
         </q-btn>
       </q-card-section>
