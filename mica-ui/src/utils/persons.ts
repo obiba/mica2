@@ -286,6 +286,39 @@ export function fieldQuery(query: string, field: string, localized: boolean, loc
     .join(' ');
 }
 
+/** the search query of the persons whose institution name, in the given language, starts with the words of the text */
+export function institutionQuery(text: string, locale: string): string | undefined {
+  const query = searchQuery(text);
+  return query && fieldQuery(query, 'institution.name', true, locale);
+}
+
+/** an institution entered for a person, to copy into another person */
+export interface InstitutionOption {
+  /** name and department, in the given language */
+  label: string;
+  /** the person holding the institution */
+  person: PersonDto;
+}
+
+/**
+ * The institutions of the persons, one per name and department in the given language (case and
+ * spaces ignored, the first person found kept), sorted by label; persons without an institution
+ * name are left out.
+ */
+export function institutionOptions(persons: PersonDto[], locale: string): InstitutionOption[] {
+  const options = new Map<string, InstitutionOption>();
+  persons.forEach((person) => {
+    const name = localized(person.institution?.name, locale).trim();
+    if (name === '') return;
+    const department = localized(person.institution?.department, locale).trim();
+    const key = [name, department].map((part) => part.toLowerCase().replace(/\s+/g, ' ')).join('\n');
+    if (!options.has(key)) {
+      options.set(key, { label: department ? `${name} - ${department}` : name, person });
+    }
+  });
+  return [...options.values()].sort((a, b) => a.label.localeCompare(b.label));
+}
+
 /** the entities with members: the network ones, the study ones (individual studies and initiatives) */
 export type MembersParent = 'network' | 'study';
 
