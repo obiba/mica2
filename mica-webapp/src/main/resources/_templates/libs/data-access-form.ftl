@@ -79,7 +79,7 @@
   </div>
 </#macro>
 <#macro dataAccessFormPrintFooter form>
-  <div class="border-top mt-3 pt-3">
+  <div class="clearfix border-top mt-3 pt-3">
     <div class="float-start">
       <small><span class="moment-datetime text-muted">${.now?iso_utc}</span></small>
     </div>
