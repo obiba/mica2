@@ -239,14 +239,11 @@
         .on('input', function () { api.search(removeAccents(this.value)).draw(); });
     });
     $(function () {
-      let options = dataTablesDefaultOpts;
+      // copies: the shared options are also used by the users table
       <#if users??>
-        options.order = [[3, 'desc']];
-        $("#dars").DataTable(options);
+        $("#dars").DataTable({ ...dataTablesDefaultOpts, order: [[3, 'desc']] });
       <#else>
-        options = dataTablesSortSearchOpts;
-        options.order = [[2, 'desc']];
-        $("#dars").DataTable(options);
+        $("#dars").DataTable({ ...dataTablesSortSearchOpts, order: [[2, 'desc']] });
       </#if>
       $("#users").DataTable(dataTablesDefaultOpts);
     });
