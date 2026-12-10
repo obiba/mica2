@@ -251,6 +251,8 @@ export default {
   attributes: 'Attributes',
   back: 'Back',
   close: 'Close',
+  full_page: 'Full page',
+  exit_full_page: 'Exit full page',
   cancel: 'Cancel',
   confirm: 'Confirm',
   content_management: 'Content Management',

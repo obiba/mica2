@@ -251,6 +251,8 @@ export default {
   attributes: 'Attributs',
   back: 'Retour',
   close: 'Fermer',
+  full_page: 'Pleine page',
+  exit_full_page: 'Quitter la pleine page',
   cancel: 'Annuler',
   content_management: 'Gestion de contenu',
   confirm: 'Confirmer',
