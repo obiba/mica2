@@ -9,5 +9,9 @@
     .card:has(#data-access-form) {
       display: block;
     }
+    /* Save/Cancel buttons: of no use on paper, and as floats they would hang below the block card. */
+    .card:has(#data-access-form) > .card-footer {
+      display: none;
+    }
   }
 </style>
