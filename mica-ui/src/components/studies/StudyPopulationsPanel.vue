@@ -64,22 +64,20 @@
             @click="movePopulation(1)"
           />
           <q-btn
-            flat
-            dense
             size="sm"
             icon="edit"
             color="primary"
+            class="q-ml-sm"
             :label="t('study.edit_population')"
             :disable="busy"
             @click="openEditor({ populationId: population.id })"
           />
           <q-btn
-            flat
-            dense
             size="sm"
             icon="delete"
             color="negative"
-            :title="t('delete')"
+            class="q-ml-sm"
+            :label="t('study.delete_population')"
             :disable="busy"
             @click="toRemove = { population }"
           />
