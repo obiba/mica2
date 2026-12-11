@@ -1,12 +1,12 @@
 <template>
   <q-dialog v-model="show" persistent @before-show="onShow">
-    <q-card class="dialog-lg">
+    <q-card class="dialog-lg column no-wrap">
       <q-card-section>
         <div class="text-h6">{{ t(TITLES[mode]) }}</div>
         <div class="text-hint">{{ t(`${TITLES[mode]}_info`) }}</div>
       </q-card-section>
       <q-separator />
-      <q-card-section style="max-height: 70vh" class="scroll q-gutter-y-sm">
+      <q-card-section class="dialog-content q-gutter-y-sm">
         <q-option-group
           v-if="mode === 'harmonized'"
           :model-value="initiative"

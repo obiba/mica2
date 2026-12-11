@@ -1,11 +1,11 @@
 <template>
   <q-dialog v-model="show" persistent @before-show="onShow">
-    <q-card class="dialog-lg">
+    <q-card class="dialog-lg column no-wrap">
       <q-card-section>
         <div class="text-h6">{{ person ? fullName(person) : t('persons.new') }}</div>
       </q-card-section>
       <q-separator />
-      <q-card-section ref="content" style="max-height: 70vh" class="scroll">
+      <q-card-section ref="content" class="dialog-content">
         <person-form ref="form" v-model="model" />
       </q-card-section>
       <q-separator />

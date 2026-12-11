@@ -1,6 +1,6 @@
 <template>
   <q-dialog v-model="show" persistent :maximized="maximized" @before-show="initialize">
-    <q-card :class="maximized ? 'column no-wrap' : 'dialog-lg'">
+    <q-card class="column no-wrap" :class="{ 'dialog-lg': !maximized }">
       <q-card-section class="row items-start no-wrap">
         <div>
           <div class="text-h6">{{ title }}</div>
@@ -25,7 +25,7 @@
         </q-btn>
       </q-card-section>
       <q-separator />
-      <q-card-section ref="content" :class="maximized ? 'col scroll' : 'scroll'" :style="maximized ? '' : 'max-height: 70vh'">
+      <q-card-section ref="content" class="dialog-content">
         <entity-json-form
           v-if="item"
           ref="form"
