@@ -212,6 +212,34 @@ function defaultPagination(): Pagination {
 
 const pagination = ref<Pagination>(defaultPagination());
 
+/** the pagination carried by the `page`, `size`, `sort` and `desc` route queries, so that Back finds the list as left */
+function routePagination(): Pagination {
+  const { page, size, sort, desc } = route.query;
+  const pagination = defaultPagination();
+  const pageNumber = Number(page);
+  if (Number.isInteger(pageNumber) && pageNumber > 1) pagination.page = pageNumber;
+  if (ROWS_PER_PAGE.includes(Number(size))) pagination.rowsPerPage = Number(size);
+  if (columns.value.some((column) => column.sortable && column.name === sort)) pagination.sortBy = sort as string;
+  pagination.descending = desc === 'true';
+  return pagination;
+}
+
+/** keeps the pagination in the route queries, the default values left out */
+function setRoutePagination({ page, rowsPerPage, sortBy, descending }: Pagination) {
+  const query = { ...route.query };
+  const values = {
+    page: page !== 1 && page,
+    size: rowsPerPage !== ROWS_PER_PAGE[0] && rowsPerPage,
+    sort: sortBy !== 'id' && sortBy,
+    desc: descending,
+  };
+  Object.entries(values).forEach(([key, value]) => {
+    if (value) query[key] = String(value);
+    else delete query[key];
+  });
+  void router.replace({ query });
+}
+
 /**
  * the language of the localized sort: the UI language if configured, else the first configured one, the search
  * index having the sort fields of the configured languages only
@@ -235,6 +263,8 @@ let lastRequest = 0;
 /** loads the page, a page past the end (fewer documents than before) is replaced by the last page */
 async function request(next: Pagination) {
   const current = ++lastRequest;
+  // the list may have been left when the response comes
+  const path = route.path;
   const { page = 1, rowsPerPage = ROWS_PER_PAGE[0]!, sortBy, descending } = next;
   loading.value = true;
   try {
@@ -257,6 +287,7 @@ async function request(next: Pagination) {
     degraded.value = result.degraded;
     // the database lists by id whatever the sort asked
     pagination.value = { ...next, rowsNumber: result.total, ...(result.degraded ? { sortBy: 'id' } : {}) };
+    if (route.path === path) setRoutePagination(pagination.value);
   } catch (error) {
     if (current === lastRequest) notifyError(error);
   } finally {
@@ -275,7 +306,7 @@ function load() {
   return request(pagination.value);
 }
 
-// a new type opens on its first page in the order of the ids, a new filter or search text on the first page, a new
+// a new type opens on the page of the route queries (Back), else its first page in the order of the ids, a new filter or search text on the first page, a new
 // search field (with a text) or language on the current page
 watch(
   () => ({
@@ -290,7 +321,7 @@ watch(
       rows.value = [];
       degraded.value = false;
       // the controls of the previous type are not kept, should the request fail or the user page before it answers
-      pagination.value = defaultPagination();
+      pagination.value = routePagination();
       void request(pagination.value);
     } else if (now.status !== before.status || now.text !== before.text) {
       void request({ ...pagination.value, page: 1 });

@@ -247,6 +247,8 @@ describe('DocumentsTable', () => {
     const wrapper = await onPage3();
     await ask(wrapper, { sortBy: 'name', descending: true });
     await (await last()).respond(ids(10, 21), 50);
+    // another type is opened from the menu: a route without the queries of the previous list
+    route.query = {};
     await wrapper.setProps({ target: documentTarget('collected-dataset', '') });
     const request = await last();
     expect(request.params).toEqual({ from: 0, limit: 10, sort: 'id', order: 'asc' });
@@ -258,6 +260,8 @@ describe('DocumentsTable', () => {
     const wrapper = await onPage3();
     await ask(wrapper, { sortBy: 'name', descending: true });
     await (await last()).respond(ids(10, 21), 50);
+    // another type is opened from the menu: a route without the queries of the previous list
+    route.query = {};
     await wrapper.setProps({ target: documentTarget('collected-dataset', '') });
     expect(table(wrapper).props('pagination')).toMatchObject({ page: 1, sortBy: 'id', descending: false, rowsNumber: 0 });
     const sent = pending.length;
@@ -266,6 +270,16 @@ describe('DocumentsTable', () => {
     expect(pending).toHaveLength(sent);
     expect(table(wrapper).props('pagination')).toMatchObject({ page: 1, sortBy: 'id', rowsNumber: 0 });
     expect(shownIds(wrapper)).toEqual([]);
+  });
+
+  it('keeps the page, size and sort in the route queries, and opens on them (Back)', async () => {
+    const wrapper = await onPage3();
+    await ask(wrapper, { sortBy: 'lastUpdated', descending: true, rowsPerPage: 25 });
+    await (await last()).respond(ids(25, 51), 100);
+    expect(route.query).toEqual({ page: '3', size: '25', sort: 'lastUpdated', desc: 'true' });
+    wrapper.unmount();
+    mountTable();
+    expect((await last()).params).toEqual({ from: 50, limit: 25, sort: 'lastModifiedDate', order: 'desc' });
   });
 
   it('reloads the current page when asked (studies import)', async () => {
