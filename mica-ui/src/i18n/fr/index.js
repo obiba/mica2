@@ -601,6 +601,8 @@ export default {
     diff_none: 'Aucune différence',
     left: 'Courante',
     right: 'Révision',
+    this_revision: 'Cette révision',
+    previous_revision: 'Révision précédente',
     field: 'Champ',
     restore: 'Restaurer',
     restore_title: 'Restaurer la révision',

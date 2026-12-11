@@ -601,6 +601,8 @@ export default {
     diff_none: 'No difference',
     left: 'Current',
     right: 'Revision',
+    this_revision: 'This revision',
+    previous_revision: 'Previous revision',
     field: 'Field',
     restore: 'Restore',
     restore_title: 'Restore revision',

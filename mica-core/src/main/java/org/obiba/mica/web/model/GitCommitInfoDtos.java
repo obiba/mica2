@@ -33,7 +33,8 @@ public class GitCommitInfoDtos {
   public Mica.GitCommitInfoDto asDto(CommitInfo commitInfo) {
     Mica.GitCommitInfoDto.Builder commitInfoDtoBuilder = Mica.GitCommitInfoDto.newBuilder() //
       .setAuthor(commitInfo.getAuthorName()) //
-      .setDate(commitInfo.getDateAsIso8601()) //
+      // with the seconds, which getDateAsIso8601() drops
+      .setDate(commitInfo.getDate().toInstant().toString()) //
       .setCommitId(commitInfo.getCommitId()) //
       .setComment(commitInfo.getComment()) //
       .setIsHead(commitInfo.isHead()) //

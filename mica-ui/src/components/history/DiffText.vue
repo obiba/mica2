@@ -12,9 +12,9 @@
 import { diffWords } from 'diff';
 
 interface Props {
-  /** the older text */
+  /** the older text, whose removed words are struck through */
   from: unknown;
-  /** the newer text, whose changes are highlighted */
+  /** the newer text, whose added words are highlighted */
   to: unknown;
 }
 

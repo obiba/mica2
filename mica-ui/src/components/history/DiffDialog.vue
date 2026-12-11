@@ -4,8 +4,8 @@
       <q-card-section>
         <div class="text-h6">{{ withPrevious ? t('history.diff_previous_title') : t('history.diff_current_title') }}</div>
         <div class="text-caption text-grey-7">
-          <div>{{ t('history.left') }}: {{ describe(left) }}</div>
-          <div>{{ t('history.right') }}: {{ describe(right) }}</div>
+          <div>{{ leftHeader }}: {{ describe(left) }}</div>
+          <div>{{ rightHeader }}: {{ describe(right) }}</div>
         </div>
       </q-card-section>
       <q-separator />
@@ -17,8 +17,8 @@
             <tr>
               <th v-if="selectable"></th>
               <th class="text-left">{{ t('history.field') }}</th>
-              <th class="text-left">{{ t('history.left') }}</th>
-              <th class="text-left">{{ t('history.right') }}</th>
+              <th class="text-left">{{ leftHeader }}</th>
+              <th class="text-left">{{ rightHeader }}</th>
             </tr>
           </thead>
           <tbody>
@@ -27,12 +27,15 @@
                 <q-checkbox dense :model-value="checked.has(row.key)" @update:model-value="toggle(row)" />
               </td>
               <td>
-                <div><code>{{ row.label || row.key }}</code></div>
-                <div v-if="row.label" class="text-caption text-grey-7">{{ row.key }}</div>
+                <template v-if="row.label">
+                  <div>{{ row.label }}</div>
+                  <div class="text-caption text-grey-7"><code>{{ row.key }}</code></div>
+                </template>
+                <code v-else>{{ row.key }}</code>
               </td>
               <td>{{ row.left ?? '' }}</td>
               <td>
-                <diff-text v-if="row.kind === 'differing'" :from="row.left" :to="row.right" />
+                <diff-text v-if="row.kind === 'differing'" :from="row.right" :to="row.left" />
                 <span v-else>{{ row.right ?? '' }}</span>
               </td>
             </tr>
@@ -41,7 +44,7 @@
       </q-card-section>
       <q-separator />
       <q-card-actions align="right" class="bg-grey-3">
-        <q-btn flat :label="t('cancel')" color="secondary" v-close-popup />
+        <q-btn flat :label="selectable && !empty ? t('cancel') : t('close')" color="secondary" v-close-popup />
         <q-btn
           v-if="selectable && !empty"
           :label="checked.size > 0 ? `${t('history.restore')} (${checked.size})` : t('history.restore')"
@@ -104,6 +107,8 @@ watch(
 );
 
 const selectable = computed(() => props.canRestore === true && !props.withPrevious);
+const leftHeader = computed(() => t(props.withPrevious ? 'history.this_revision' : 'history.left'));
+const rightHeader = computed(() => t(props.withPrevious ? 'history.previous_revision' : 'history.right'));
 const empty = computed(() => !props.diff || diffSize(props.diff) === 0);
 
 const rows = computed<DiffRow[]>(() => {
