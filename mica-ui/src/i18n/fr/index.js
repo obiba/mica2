@@ -5,6 +5,12 @@ export default {
       pattern: 'Doit commencer par http:// ou https://',
     },
   },
+  // the message of the Opal server field of the study forms, unless the form gives its own (_opal.error.pattern)
+  _opal: {
+    error: {
+      pattern: 'Doit commencer par http:// ou https://',
+    },
+  },
   main: {
     powered_by: 'Propulsé par',
   },

@@ -160,8 +160,9 @@ not yet saved with the form builder.
 **Format messages of the form fields.** A field with a `pattern` showed "The value is not
 in the expected format". A form can now give the message of each field in its
 translations, as `<field>.error.pattern` (or any other check: `<field>.error.required`...).
-A Website field says "Must start with http:// or https://" in every form, existing ones
-included, unless the form gives its own `website.error.pattern`.
+A Website field, and the Opal server field of the study forms, say "Must start with
+http:// or https://" in every form, existing ones included, unless the form gives its own
+`website.error.pattern` (or `_opal.error.pattern`).
 
 **Project end date.** The project form refuses an end date before the start date (the
 `"min": "startDate"` rule of `endDate`), but said "Not a valid date.". The default form now
