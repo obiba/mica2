@@ -68,7 +68,7 @@
     "studies-initiatives": "Études/initiatives",
     "study-initiative": "Étude/initiative",
     "individual-study": "Étude individuelle",
-    "individual-studies": "Étude individuelles",
+    "individual-studies": "Études individuelles",
     "harmonization-study": "Initiative d'harmonisation",
     "harmonization-studies": "Initiatives d'harmonisation",
     "harmonization-study-population": "Population",
@@ -2619,7 +2619,7 @@
   "entity-statistics-summary": {
     "title": "Résumé des statistiques",
     "full-title": "Métriques du contenu",
-    "Study": "Étude individuelles",
+    "Study": "Études individuelles",
     "HarmonizationStudy": "Initiatives d'harmonisation",
     "StudyDataset": "Ensemble de données de collecte",
     "HarmonizationDataset": "Protocoles d'harmonisation",
