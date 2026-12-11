@@ -854,7 +854,7 @@ export default {
     },
     translations: {
       title: 'Traductions',
-      info: 'Les textes du site public peuvent être personnalisés par langue. Une valeur personnalisée est mise en évidence et peut être réinitialisée à sa valeur par défaut. Des clés personnalisées, sans valeur par défaut, peuvent être ajoutées et supprimées.',
+      info: 'Les textes du site public peuvent être personnalisés par langue. Une valeur personnalisée est mise en évidence et peut être réinitialisée à sa valeur par défaut. Des clés personnalisées, sans valeur par défaut, peuvent être ajoutées et supprimées. Pour changer un texte de l\'administration, ajouter sa clé avec le préfixe admin, par exemple admin.dataset.harmonized_tables.',
       filter: 'Filtrer par clé ou texte',
       customized_only: 'Personnalisées seulement',
       key: 'Clé',

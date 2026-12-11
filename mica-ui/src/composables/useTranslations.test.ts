@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from 'src/boot/api';
-import { flatten, unflatten, useTranslations } from './useTranslations';
+import { i18n } from 'src/boot/i18n';
+import { applyCustomMessages, flatten, unflatten, useTranslations } from './useTranslations';
 
 vi.mock('src/boot/api', () => ({
   api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
@@ -125,5 +127,30 @@ describe('useTranslations', () => {
     );
     expect(await importAll('[1]', true)).toBe(false);
     expect(await importAll('not json', true)).toBe(false);
+  });
+
+  it('merges the admin custom translations over the built-in texts, apart from the public site keys', async () => {
+    const admin = { save: 'Store', cancel: '', dataset: 'not a namespace', unknown: 'Unknown' };
+    mocked.get.mockImplementation((url: string) =>
+      Promise.resolve({ data: url.endsWith('/en.json') ? { save: 'Public save', admin } : {} }),
+    );
+    await applyCustomMessages();
+    const { t } = i18n.global;
+    expect(t('save')).toBe('Store');
+    expect(t('cancel')).toBe('Cancel');
+    expect(t('dataset.harmonized_tables')).toBe('Study-specific tables');
+    expect(i18n.global.te('unknown')).toBe(false);
+    // removing an override restores the built-in text
+    mocked.get.mockResolvedValue({ data: {} });
+    await applyCustomMessages();
+    expect(t('save')).toBe('Save');
+  });
+
+  it('keeps the admin namespace apart from the public site keys', () => {
+    // an override of a public site text must not change an admin text, and conversely
+    ['en', 'fr'].forEach((locale) => {
+      const portal = JSON.parse(readFileSync(`../mica-webapp/src/main/resources/i18n/${locale}.json`, 'utf8'));
+      expect(portal).not.toHaveProperty('admin');
+    });
   });
 });

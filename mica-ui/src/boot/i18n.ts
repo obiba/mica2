@@ -11,7 +11,7 @@ function isObject(value: unknown): value is Messages {
 }
 
 /** deep merge, `override` wins key by key, namespaces are merged */
-function deepMerge(base: Messages, override: Messages): Messages {
+export function deepMerge(base: Messages, override: Messages): Messages {
   const result: Messages = { ...base };
   Object.entries(override).forEach(([key, value]) => {
     const current = result[key];
@@ -21,7 +21,7 @@ function deepMerge(base: Messages, override: Messages): Messages {
 }
 
 // the renderer messages of quasar-json-form (error.*, localized.*, files.*...) under the app's
-const messages = {
+export const messages = {
   en: deepMerge(formMessages.en as Messages, appMessages.en),
   fr: deepMerge(formMessages.fr as Messages, appMessages.fr),
 } as typeof appMessages;
@@ -63,52 +63,19 @@ function getCurrentLocale(): string {
   return detectedLocale || locales[0] || 'en';
 }
 
-// function mergeWithCustomMessages() {
-//   const serverTranslations = translationAsMap(systemStore.configuration.translations || []);
-//
-//   Object.keys(serverTranslations).forEach((lang) => {
-//     const existingMessages = i18n.global.getLocaleMessage(lang) || {};
-//     const newMessages = (serverTranslations[lang] || ([] as AttributeDto[])).reduce(
-//       (acc, tr) => {
-//         if (tr.name && tr.values && tr.values.length > 0) {
-//           const localeValue = tr.values.find((v) => v.lang === lang)?.value || tr.values?.[0]?.value;
-//           acc[tr.name] = localeValue || '';
-//         }
-//         return acc;
-//       },
-//       {} as Record<string, string>,
-//     );
-//
-//     i18n.global.setLocaleMessage(lang, {
-//       ...existingMessages,
-//       ...newMessages,
-//     });
-//   });
-// }
-
 const i18n = createI18n<{ message: MessageSchema }, MessageLanguages>({
   locale: getCurrentLocale(),
   fallbackLocale: locales[0] || 'en',
   globalInjection: true,
   legacy: false,
-  messages,
+  // a copy: setLocaleMessage replaces the languages of this object, the built-in texts are kept apart
+  messages: { ...messages },
 });
 
 export default defineBoot(({ app }) => {
   // Set i18n instance on app
   app.use(i18n);
 });
-
-// const systemStore = useSystemStore();
-
-// watch(
-//   () => systemStore.configuration.translations,
-//   (newValue) => {
-//     if (newValue) {
-//       mergeWithCustomMessages();
-//     }
-//   },
-// );
 
 const t = i18n.global.t;
 

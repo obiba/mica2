@@ -116,6 +116,17 @@ changes: the request contents have the same schema in both dialects. Save the fo
 once the upgrade is checked: from then on, rolling back requires restoring the
 database.
 
+**Custom translations of the administration.** The administration application has
+its own texts, with new keys: the Mica 7 overrides of admin labels (for example
+`dataset.harmonized-tables.title`) no longer apply and must be entered again. In
+Settings › Translations, add the key of the admin text prefixed with `admin.`, for
+example `admin.dataset.harmonized_tables` for the "Study-specific tables" title of a
+harmonization protocol, and set its value in each language. The prefix keeps the
+admin texts apart from the public site ones, which keep their keys. To find a key,
+search its English text in
+[mica-ui/src/i18n/en/index.js](https://github.com/obiba/mica2/blob/master/mica-ui/src/i18n/en/index.js)
+(the French texts are in `fr/index.js`): the key is the path to it, joined with dots.
+
 **Numeric fields of the forms.** The default forms now check their numeric fields: study
 and initiative start and end years between 1900 and 2500, end year not before start
 year; numbers of participants and sample sizes whole and not negative; population ages

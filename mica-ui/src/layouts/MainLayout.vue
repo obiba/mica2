@@ -60,6 +60,7 @@
 import { Cookies } from 'quasar';
 import { locales } from 'boot/i18n';
 import { toPortalUrl } from 'src/boot/api';
+import { applyCustomMessages } from 'src/composables/useTranslations';
 import ReSigninDialog from 'src/components/ReSigninDialog.vue';
 import MainDrawer from 'src/components/MainDrawer.vue';
 import micaMark from 'src/assets/mica-mark-negative.svg';
@@ -111,6 +112,8 @@ onMounted(() => {
       if (!authStore.isAdministrator && isAdminPath(router.currentRoute.value.path)) {
         router.replace('/');
       }
+      // the admin texts customized in Settings > Translations
+      applyCustomMessages().catch(() => undefined);
       systemStore.init().then(() => {
         if (isDisabledSection(router.currentRoute.value)) {
           router.replace('/');
