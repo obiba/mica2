@@ -343,7 +343,7 @@ export default {
   },
   network_links: {
     studies: 'Studies',
-    add_title: 'Add links',
+    add_title: 'Add links: {type}',
     all_linked: 'All of them are already linked.',
     published: 'Published',
     remove_selected: 'Remove selected',

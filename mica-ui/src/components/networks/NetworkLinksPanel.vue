@@ -74,7 +74,7 @@
       v-model="showAdd"
       :type="kind"
       :exclude="linkedIds(network, kind)"
-      :title="`${t('network_links.add_title')}: ${t(documentTarget(kind, '').labels.title)}`"
+      :title="t('network_links.add_title', { type: t(documentTarget(kind, '').labels.title) })"
       :no-data-label="t('network_links.all_linked')"
       @select="onAdd"
     />
