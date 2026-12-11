@@ -27,8 +27,11 @@
                 <q-checkbox dense :model-value="checked.has(row.key)" @update:model-value="toggle(row)" />
               </td>
               <td>
-                <div><code>{{ row.label || row.key }}</code></div>
-                <div v-if="row.label" class="text-caption text-grey-7">{{ row.key }}</div>
+                <template v-if="row.label">
+                  <div>{{ row.label }}</div>
+                  <div class="text-caption text-grey-7"><code>{{ row.key }}</code></div>
+                </template>
+                <code v-else>{{ row.key }}</code>
               </td>
               <td>{{ row.left ?? '' }}</td>
               <td>
