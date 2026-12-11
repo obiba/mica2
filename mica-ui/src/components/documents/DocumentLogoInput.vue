@@ -25,7 +25,7 @@
           flat
           dense
           size="sm"
-          color="negative"
+          color="primary"
           icon="delete"
           :label="t('document.remove_logo')"
           class="q-mt-xs"

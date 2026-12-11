@@ -19,6 +19,6 @@ export function decodeHtml(text: string | undefined): string {
  */
 export function scrollToFirstError(root: Element | undefined) {
   requestAnimationFrame(() =>
-    root?.querySelector('.q-field--error, .text-negative')?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+    root?.querySelector('.q-field--error, .text-negative:not(.q-btn)')?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
   );
 }

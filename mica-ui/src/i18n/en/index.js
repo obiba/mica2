@@ -1,4 +1,10 @@
 export default {
+  // the message of a website field in every form, unless the form gives its own (website.error.pattern)
+  website: {
+    error: {
+      pattern: 'Must start with http:// or https://',
+    },
+  },
   main: {
     powered_by: 'Powered by',
   },

@@ -160,10 +160,8 @@ not yet saved with the form builder.
 **Format messages of the form fields.** A field with a `pattern` showed "The value is not
 in the expected format". A form can now give the message of each field in its
 translations, as `<field>.error.pattern` (or any other check: `<field>.error.required`...).
-The default study form says "Must start with http:// or https://" for its Website. To get
-it in an existing study form, add to its translations, in each language (Settings,
-Individual study form, Translations or Source tab):
-`"website.error.pattern": "Must start with http:// or https://"`.
+A Website field says "Must start with http:// or https://" in every form, existing ones
+included, unless the form gives its own `website.error.pattern`.
 
 **Project end date.** The project form refuses an end date before the start date (the
 `"min": "startDate"` rule of `endDate`), but said "Not a valid date.". The default form now
