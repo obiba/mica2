@@ -4,7 +4,7 @@
       <span class="text-bold text-grey-6">{{ username }}</span>
     </div>
     <q-list>
-      <q-item clickable @click="onProfile" v-if="authStore.isAuthenticated">
+      <q-item clickable :href="profileUrl" target="_blank" v-if="authStore.isAuthenticated">
         <q-item-section avatar>
           <q-icon name="person" />
         </q-item-section>
@@ -127,12 +127,13 @@
 </template>
 
 <script setup lang="ts">
+import { toPortalUrl } from 'src/boot/api';
 import EssentialLink from 'components/EssentialLink.vue';
 import type { EssentialLinkProps } from 'components/EssentialLink.vue';
 import type { DocumentType } from 'src/composables/useDocumentTarget';
 import { entityConfig } from 'src/utils/entityConfigs';
 
-const { t } = useI18n();
+const { t, locale } = useI18n({ useScope: 'global' });
 const authStore = useAuthStore();
 const systemStore = useSystemStore();
 
@@ -158,9 +159,8 @@ const essentialLinks: EssentialLinkProps[] = [
   },
 ];
 
-function onProfile() {
-  window.location.href = '../profile';
-}
+// the profile page of the portal, in a new tab not to leave the admin, in the admin language
+const profileUrl = computed(() => toPortalUrl(`/profile?language=${locale.value}`));
 
 function onSignout() {
   window.location.href = '../signout';
