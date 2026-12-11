@@ -41,7 +41,7 @@
               v-if="canEdit"
               color="primary"
               icon="edit"
-              :label="t('edit')"
+              :label="type === 'individual-study' ? t('study.edit_study') : t('edit')"
               size="sm"
               @click="showEdit = true"
             />

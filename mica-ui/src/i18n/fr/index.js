@@ -357,6 +357,7 @@ export default {
   },
   study: {
     populations: 'Populations',
+    edit_study: "Modifier l'étude",
     population: 'Population',
     no_populations: 'Aucune population.',
     add_population: 'Ajouter une population',

@@ -69,7 +69,7 @@
             size="sm"
             icon="edit"
             color="primary"
-            :title="t('edit')"
+            :label="t('study.edit_population')"
             :disable="busy"
             @click="openEditor({ populationId: population.id })"
           />
@@ -103,7 +103,7 @@
                 round
                 size="sm"
                 icon="edit"
-                :title="t('edit')"
+                :title="t('study.edit_dce')"
                 :disable="busy"
                 v-close-popup
                 @click="openEditor({ populationId: population?.id, dceId: event.dceId, isDce: true })"
@@ -211,7 +211,7 @@
                         size="sm"
                         icon="edit"
                         color="primary"
-                        :title="t('edit')"
+                        :label="t('study.edit_dce')"
                         :disable="busy"
                         @click="openEditor({ populationId: population?.id, dceId: dce.id, isDce: true })"
                       />
