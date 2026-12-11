@@ -49,7 +49,8 @@
           @select="onRevisionPopulationSelect"
         />
         <template v-else-if="revisionModel">
-          <entity-json-form :model-value="revisionModel" :form-path="target.formPath" readonly />
+          <!-- the logo and the form of the revision, as in the View tab -->
+          <document-view-panel :target="target" :document="revision as DocumentDto" />
           <!-- the timeline of the revision, as under the study form of the View tab -->
           <div v-if="revisionStudy && hasTimeline(revisionStudy.populations)" class="q-mt-lg">
             <div class="text-h5 q-mb-sm">{{ t('study.timeline') }}</div>
@@ -85,7 +86,7 @@ import axios from 'axios';
 import type { ComponentPublicInstance } from 'vue';
 import type { EntityStateDto, GitCommitInfoDto, StudyDto } from 'src/models/Mica';
 import ConfirmDialog from 'src/components/ConfirmDialog.vue';
-import EntityJsonForm from 'src/components/forms/EntityJsonForm.vue';
+import DocumentViewPanel from 'src/components/documents/DocumentViewPanel.vue';
 import HistoryTable from 'src/components/history/HistoryTable.vue';
 import RevisionPanel from 'src/components/history/RevisionPanel.vue';
 import DiffDialog from 'src/components/history/DiffDialog.vue';
@@ -94,6 +95,7 @@ import StudyTimeline from 'src/components/studies/StudyTimeline.vue';
 import type { DocumentTarget } from 'src/composables/useDocumentTarget';
 import { useDocumentHistory } from 'src/composables/useDocumentHistory';
 import { useDocumentModel, type FormModel } from 'src/composables/useDocumentModel';
+import type { DocumentDto } from 'src/stores/documents';
 import type { ChosenField, DocumentDiff } from 'src/utils/restoreFields';
 import { getDateLabel } from 'src/utils/dates';
 import { notifyError } from 'src/utils/notify';

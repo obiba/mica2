@@ -1,7 +1,13 @@
 <template>
   <div>
-    <div v-if="logo" class="q-mb-lg">
-      <q-img :src="downloadUrl(logo, target.path)" style="max-width: 200px" fit="contain" />
+    <!-- the logo of a revision may have been replaced since: its file is gone, no logo then -->
+    <div v-if="logo && logo.id !== missingLogo" class="q-mb-lg">
+      <q-img
+        :src="downloadUrl(logo, target.path)"
+        style="max-width: 200px"
+        fit="contain"
+        @error="missingLogo = logo.id"
+      />
     </div>
     <div>
       <entity-json-form :model-value="model" :form-path="target.formPath" readonly />
@@ -26,5 +32,7 @@ const { toModel } = useDocumentModel(() => props.target.type);
 const { downloadUrl } = useTempFiles();
 
 const logo = computed(() => (props.target.withLogo && 'logo' in props.document ? props.document.logo : undefined));
+/** the id of a logo whose file could not be loaded */
+const missingLogo = ref<string>();
 const model = computed(() => toModel(props.document));
 </script>
