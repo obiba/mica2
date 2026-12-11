@@ -2461,7 +2461,7 @@
     },
     "default": {
       "status": {
-        "title": "Status",
+        "title": "Timeline",
         "help": "Specify the timeline of the project.",
         "start": "Start Date",
         "start-help": "Start date of the project.",

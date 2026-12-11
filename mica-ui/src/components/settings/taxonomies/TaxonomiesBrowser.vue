@@ -322,7 +322,7 @@ async function onToggleHidden() {
 
 function ask(title: string, message: string): Promise<boolean> {
   return new Promise((resolve) => {
-    $q.dialog({ title, message, cancel: true, persistent: true })
+    $q.dialog({ title, message, ok: t('confirm'), cancel: t('cancel'), persistent: true })
       .onOk(() => resolve(true))
       .onCancel(() => resolve(false));
   });

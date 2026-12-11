@@ -41,8 +41,6 @@ import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -185,12 +183,11 @@ public abstract class AbstractGitPersistableResource<T extends EntityState, T1 e
     return CommitInfo.Builder.createFromObject(commitInfo).diffEntries((List<String>) diffEntries).build();
   }
 
+  /**
+   * Stored in the history: a known form, with the commit id and an ISO date, that the interface translates.
+   */
   private String createRestoreComment(CommitInfo commitInfo) {
-    LocalDateTime date = LocalDateTime
-      .parse(commitInfo.getDate().toString(), DateTimeFormatter.ofPattern("EEE MMM d HH:mm:ss zzz yyyy"));
-    String formatted =  date.format(DateTimeFormatter.ofPattern("MMM dd, yyyy h:mm a"));
-
-    return String.format("Restored revision from '%s' (%s...)", formatted, commitInfo.getCommitId().substring(0,9));
+    return String.format("Restored revision %s from %s", commitInfo.getCommitId(), commitInfo.getDate().toInstant());
   }
 
   private String generateSharedLinkForDraftResource(String shareKey) {

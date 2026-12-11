@@ -68,6 +68,7 @@
 import type { QTableColumn } from 'quasar';
 import type { GitCommitInfoDto } from 'src/models/Mica';
 import { getDateLabel } from 'src/utils/dates';
+import { historyComment } from 'src/utils/history';
 
 interface Props {
   /** newest first, as served */
@@ -95,7 +96,14 @@ const columns = computed<QTableColumn[]>(() => [
   { name: 'commitId', label: 'ID', field: 'commitId', align: 'left' },
   { name: 'date', label: t('history.date'), field: 'date', align: 'left', format: (value: string) => getDateLabel(value) },
   { name: 'author', label: t('history.author'), field: 'author', align: 'left' },
-  { name: 'comment', label: t('history.comment'), field: 'comment', align: 'left', style: 'width: 40%; white-space: normal' },
+  {
+    name: 'comment',
+    label: t('history.comment'),
+    field: 'comment',
+    align: 'left',
+    style: 'width: 40%; white-space: normal',
+    format: (value: string) => historyComment(value, t),
+  },
   { name: 'actions', label: t('history.actions'), field: 'commitId', align: 'left' },
 ]);
 </script>

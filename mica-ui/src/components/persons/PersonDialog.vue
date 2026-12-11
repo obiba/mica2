@@ -67,7 +67,7 @@ function onShow() {
 
 function confirm(title: string, message: string) {
   return new Promise<boolean>((resolve) => {
-    $q.dialog({ title, message, cancel: true, persistent: true })
+    $q.dialog({ title, message, ok: t('confirm'), cancel: t('cancel'), persistent: true })
       .onOk(() => resolve(true))
       .onCancel(() => resolve(false));
   });
@@ -76,7 +76,7 @@ function confirm(title: string, message: string) {
 async function onCancel() {
   if (
     JSON.stringify(model.value) !== snapshot &&
-    !(await confirm(t('document.unsaved_title'), t('document.unsaved_text')))
+    !(await confirm(t('document.unsaved_title'), t('document.unsaved_close_text')))
   )
     return;
   show.value = false;

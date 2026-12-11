@@ -255,7 +255,8 @@ function onRemoveDuplicates() {
   $q.dialog({
     title: t('persons.remove_duplicates_title'),
     message: t('persons.remove_duplicates_text'),
-    cancel: true,
+    ok: t('confirm'),
+    cancel: t('cancel'),
     persistent: true,
   }).onOk(async () => {
     removing.value = true;
