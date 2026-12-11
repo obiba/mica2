@@ -154,8 +154,8 @@ of these bounds (a cohort started before 1900, a decimal number of participants)
 an error the next time it is edited and cannot be saved until it is corrected. Adapt
 the bounds to your data, and add the same checks to your own fields (e.g. a planned end
 year). The data collection event checks (end year, month and day not before the start
-ones) need no change: they apply to every data collection event form saved with the form
-builder.
+ones) need no change: they apply to every data collection event form, including the ones
+not yet saved with the form builder.
 
 **Format messages of the form fields.** A field with a `pattern` showed "The value is not
 in the expected format". A form can now give the message of each field in its

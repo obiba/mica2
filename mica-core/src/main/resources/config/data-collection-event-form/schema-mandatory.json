@@ -31,18 +31,42 @@
       "title": "t(data-collection-event.end-year)",
       "type": "number",
       "minimum": 1900,
-      "maximum": 2500
+      "maximum": 2500,
+      "rules": {
+        "validation": [
+          {
+            "expr": "isEmpty(_startYear) || isEmpty(_endYear) || _endYear >= _startYear",
+            "message": "t(global.messages.error.end-year-before-start-year)"
+          }
+        ]
+      }
     },
     "_endMonth": {
       "title": "t(data-collection-event.end-month)",
       "type": "number",
       "minimum": 1,
-      "maximum": 12
+      "maximum": 12,
+      "rules": {
+        "validation": [
+          {
+            "expr": "isEmpty(_startMonth) || isEmpty(_endMonth) || _startYear != _endYear || _endMonth >= _startMonth",
+            "message": "t(global.messages.error.end-date-before-start-date)"
+          }
+        ]
+      }
     },
     "_endDay": {
       "title": "t(data-collection-event.end-day)",
       "type": "string",
-      "format": "ymdatepicker"
+      "format": "ymdatepicker",
+      "rules": {
+        "validation": [
+          {
+            "expr": "isEmpty(_startDay) || isEmpty(_endDay) || _startYear != _endYear || _startMonth != _endMonth || _endDay >= _startDay",
+            "message": "t(global.messages.error.end-date-before-start-date)"
+          }
+        ]
+      }
     },
     "_description": {
       "type": "object",

@@ -113,7 +113,13 @@ describe('the default forms', () => {
   });
 
   describe('data collection event: end not before start', () => {
-    const path = 'data-collection-event-form/uischema-mandatory.json';
+    // in the schema, so that they apply whatever the dialect of the form definition
+    const path = 'data-collection-event-form/schema-mandatory.json';
+    const ruleOf = (_path: string, scope: string) => {
+      const rules = ((propertyOf(path, scope.split('/').pop() as string).rules as Json).validation ?? []) as Rule[];
+      expect(rules).toHaveLength(1);
+      return rules[0] as Rule;
+    };
     const start = { _startYear: 2010, _startMonth: 6, _startDay: '2010-06-15' };
 
     it('end year', () => {

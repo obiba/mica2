@@ -4,6 +4,9 @@ import { Quasar } from 'quasar';
 import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from 'src/boot/i18n';
 import networkForm from '../../../test/fixtures/network-form.json';
+import dceSchema from '../../../../mica-core/src/main/resources/config/data-collection-event-form/schema-mandatory.json';
+import dceDefinition from '../../../../mica-core/src/main/resources/config/data-collection-event-form/definition-mandatory.json';
+import dceUischema from '../../../../mica-core/src/main/resources/config/data-collection-event-form/uischema-mandatory.json';
 import EntityJsonForm from './EntityJsonForm.vue';
 
 vi.mock('src/boot/api', () => ({
@@ -83,6 +86,27 @@ describe('EntityJsonForm', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('Must start with http:// or https://');
     expect(wrapper.text()).not.toContain('expected format');
+  });
+
+  it.each([
+    ['a form saved with the form builder', dceUischema],
+    ['an angular-schema-form one (Mica 7)', dceDefinition],
+  ])('checks the end year of a data collection event, %s', async (_label, definition) => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { type: 'DataCollectionEvent', schema: JSON.stringify(dceSchema), definition: JSON.stringify(definition) },
+    });
+    const wrapper = mount(EntityJsonForm, {
+      props: { formPath: '/config/data-collection-event/form', modelValue: {} },
+      global: { plugins: [Quasar, i18n] },
+    });
+    const valid = async (years: Record<string, number>) => {
+      await wrapper.setProps({ modelValue: { _id: 'e', _name: { en: 'E', fr: 'E' }, ...years } });
+      await flushPromises();
+      return (wrapper.vm as unknown as { validate: () => boolean }).validate();
+    };
+    await flushPromises();
+    expect(await valid({ _startYear: 2019, _endYear: 2021 })).toBe(true);
+    expect(await valid({ _startYear: 2021, _endYear: 2019 })).toBe(false);
   });
 
   it('opens the links to other sites in a new tab, not in place of the form', async () => {
