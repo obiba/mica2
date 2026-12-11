@@ -41,7 +41,7 @@
               v-if="canEdit"
               color="primary"
               icon="edit"
-              :label="t('edit')"
+              :label="type === 'individual-study' ? t('study.edit_study') : t('edit')"
               size="sm"
               @click="showEdit = true"
             />
@@ -78,7 +78,7 @@
             />
           </template>
         </document-header>
-        <q-tab-panels v-model="tab">
+        <q-tab-panels v-model="tab" class="document-panels">
           <q-tab-panel name="view" class="q-pa-none">
             <q-banner
               v-if="dataset && state?.requireIndexing"
@@ -623,3 +623,13 @@ async function onAction(action: DocumentAction) {
 
 watch(() => target.value.path, initialize, { immediate: true });
 </script>
+
+<style lang="scss" scoped>
+/* Quasar makes each panel a scroll container (overflow: auto, in a parent with overflow: clip, for the
+   slide animations, not used here): content overflowing it by a few pixels gives the panel its own
+   scroll bar next to the page one; the page scrolls instead */
+.document-panels,
+.document-panels > :deep(.q-panel) {
+  overflow: visible;
+}
+</style>
