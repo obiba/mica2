@@ -113,9 +113,14 @@ export function toAttributesBody(attributes: AttributeDto[]) {
 
 /** whether the name, the title or the description (in the locale) contains the text, case insensitive */
 export function matchesFilter(entity: TaxonomyDto | TermDto, filter: string, locale: string): boolean {
-  const text = filter.trim().toLowerCase();
+  const text = fold(filter.trim());
   if (!text) return true;
   return [entity.name, localeText(entity.title, locale), localeText(entity.description, locale)].some((value) =>
-    value.toLowerCase().includes(text),
+    fold(value).includes(text),
   );
+}
+
+/** the text in lower case without its accents */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
