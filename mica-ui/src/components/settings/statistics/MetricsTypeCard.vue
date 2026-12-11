@@ -1,11 +1,14 @@
 <template>
   <q-card flat bordered :class="['metrics-card full-height', color]">
     <q-card-section class="q-pb-none">
-      <div class="row items-center no-wrap">
-        <q-icon :name="icon" size="sm" color="grey-7" class="q-mr-sm" />
-        <div class="text-subtitle1 text-weight-medium ellipsis">
-          <router-link v-if="allRoute" :to="allRoute" class="title-link">{{ title }}</router-link>
-          <span v-else>{{ title }}</span>
+      <!-- the index health chip goes below the title when the line is too short for both -->
+      <div class="row items-center">
+        <div class="row items-center no-wrap">
+          <q-icon :name="icon" size="sm" color="grey-7" class="q-mr-sm" />
+          <div class="text-subtitle1 text-weight-medium">
+            <router-link v-if="allRoute" :to="allRoute" class="title-link">{{ title }}</router-link>
+            <span v-else>{{ title }}</span>
+          </div>
         </div>
         <q-space />
         <index-health-chip v-if="showIndexHealth" :count="metrics.notIndexed ?? 0" @click="onIndexHealth" />
