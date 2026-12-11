@@ -65,6 +65,6 @@ describe('DocumentStatusButtons', () => {
     expect(wrapper.find('.menu-label').text()).toBe('Under review');
     // the main section only: the avatar section holds the icon name
     const entries = wrapper.findAll('.q-item .q-item__section--main').map((section) => section.text());
-    expect(entries).toEqual(['To Draft', 'To Deleted']);
+    expect(entries).toEqual(['Mark as Draft', 'Mark as Deleted']);
   });
 });
