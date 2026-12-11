@@ -106,6 +106,22 @@ describe('studies', () => {
     expect(studyTimeline([population('1', 0, [])], 'en')).toBeUndefined();
   });
 
+  it('draws an event that ends before it starts at its start only', () => {
+    const timeline = studyTimeline(
+      [
+        population('1', 0, [
+          dce('1', 0, { startYear: 2020, endYear: 2010 }),
+          dce('2', 1, { startYear: 2021, startMonth: 3, endYear: 2021, endMonth: 1 }),
+        ]),
+      ],
+      'en',
+    );
+    const [first, second] = timeline?.populations[0]?.lanes.flat() ?? [];
+    expect([first?.start, first?.end]).toEqual([new Date(2020, 0, 1), new Date(2020, 11, 31)]);
+    expect([second?.start, second?.end]).toEqual([new Date(2021, 2, 1), new Date(2021, 2, 31)]);
+    expect([timeline?.min, timeline?.max]).toEqual([new Date(2020, 0, 1), new Date(2022, 0, 1)]);
+  });
+
   it('stacks the events in their order', () => {
     const timeline = studyTimeline(
       [

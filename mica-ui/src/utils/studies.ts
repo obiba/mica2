@@ -143,12 +143,15 @@ export function studyTimeline(populations: PopulationDto[], lang: string, today 
       .filter((dce) => dce.startYear)
       .forEach((dce) => {
         const endYear = dce.endYear ?? Math.max(currentYear, dce.startYear);
+        const start = parseDay(dce.startDay) ?? new Date(dce.startYear, (dce.startMonth ?? 1) - 1, 1);
+        const end = parseDay(dce.endDay) ?? new Date(endYear, dce.endMonth ?? 12, 0);
         const event: TimelineEvent = {
           populationId: population.id ?? '',
           dceId: dce.id ?? '',
           label: localized(dce.name, lang),
-          start: parseDay(dce.startDay) ?? new Date(dce.startYear, (dce.startMonth ?? 1) - 1, 1),
-          end: parseDay(dce.endDay) ?? new Date(endYear, dce.endMonth ?? 12, 0),
+          start,
+          // an event that ends before it starts (an entry error) is drawn over its start month (or year) only
+          end: end < start ? new Date(dce.startYear, dce.startMonth ?? 12, 0) : end,
           ongoing: !dce.endYear,
         };
         // the events keep their order: an event joins the last lane after its last event, never an
