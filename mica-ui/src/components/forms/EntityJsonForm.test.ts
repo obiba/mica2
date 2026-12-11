@@ -9,6 +9,8 @@ import dceDefinition from '../../../../mica-core/src/main/resources/config/data-
 import projectSchema from '../../../../mica-core/src/main/resources/config/project-form/schema.json';
 import projectUischema from '../../../../mica-core/src/main/resources/config/project-form/uischema.json';
 import dceUischema from '../../../../mica-core/src/main/resources/config/data-collection-event-form/uischema-mandatory.json';
+import studySchema from '../../../../mica-core/src/main/resources/config/study-form/schema-mandatory.json';
+import studyUischema from '../../../../mica-core/src/main/resources/config/study-form/uischema-mandatory.json';
 import EntityJsonForm from './EntityJsonForm.vue';
 
 vi.mock('src/boot/api', () => ({
@@ -82,6 +84,22 @@ describe('EntityJsonForm', () => {
       },
     });
     const wrapper = mountForm({ modelValue: { website: 'not a url' } });
+    await flushPromises();
+    const form = wrapper.vm as unknown as { validate: () => boolean };
+    expect(form.validate()).toBe(false);
+    await flushPromises();
+    expect(wrapper.text()).toContain('Must start with http:// or https://');
+    expect(wrapper.text()).not.toContain('expected format');
+  });
+
+  it('says what the Opal server field of a study expects, by default', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { type: 'Study', schema: JSON.stringify(studySchema), definition: JSON.stringify(studyUischema) },
+    });
+    const wrapper = mount(EntityJsonForm, {
+      props: { formPath: '/config/individual-study/form', modelValue: { _opal: 'httpt' } },
+      global: { plugins: [Quasar, i18n] },
+    });
     await flushPromises();
     const form = wrapper.vm as unknown as { validate: () => boolean };
     expect(form.validate()).toBe(false);
