@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from 'src/boot/api';
 import { i18n } from 'src/boot/i18n';
@@ -143,5 +144,13 @@ describe('useTranslations', () => {
     mocked.get.mockResolvedValue({ data: {} });
     await applyCustomMessages();
     expect(t('save')).toBe('Save');
+  });
+
+  it('keeps the admin namespace apart from the public site keys', () => {
+    // an override of a public site text must not change an admin text, and conversely
+    ['en', 'fr'].forEach((locale) => {
+      const portal = JSON.parse(readFileSync(`../mica-webapp/src/main/resources/i18n/${locale}.json`, 'utf8'));
+      expect(portal).not.toHaveProperty('admin');
+    });
   });
 });

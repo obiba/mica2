@@ -849,7 +849,7 @@ export default {
     },
     translations: {
       title: 'Translations',
-      info: 'The texts of the public site can be customized per language. A customized value is highlighted and can be reset to its default. Custom keys, without default, can be added and removed.',
+      info: 'The texts of the public site can be customized per language. A customized value is highlighted and can be reset to its default. Custom keys, without default, can be added and removed. To change a text of the administration, add its key with the admin prefix, for example admin.dataset.harmonized_tables.',
       filter: 'Filter by key or text',
       customized_only: 'Customized only',
       key: 'Key',
