@@ -107,7 +107,7 @@ const snapshot = ref('');
 
 const commentRequired = computed(() => systemStore.configuration.isCommentsRequiredOnDocumentSave === true);
 const dirty = computed(() => show.value && modelSnapshot(model.value) !== snapshot.value);
-const { confirmLeave } = useConfirmLeave(dirty);
+const { confirmLeave } = useConfirmLeave(dirty, true);
 
 const title = computed(() => {
   if (existingId.value) {

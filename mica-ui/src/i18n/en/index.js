@@ -325,6 +325,7 @@ export default {
     saved: 'Document saved',
     unsaved_title: 'Unsaved changes',
     unsaved_text: 'The changes will be lost. Leave the page?',
+    unsaved_close_text: 'The changes will be lost. Close without saving?',
     not_found: 'Document not found',
     published: 'Document published',
     unpublished: 'Document unpublished',

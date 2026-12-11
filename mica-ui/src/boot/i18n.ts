@@ -2,7 +2,8 @@ import { defineBoot } from '#q-app';
 import { createI18n } from 'vue-i18n';
 import { messages as formMessages } from '@obiba/quasar-ui-json-form';
 import appMessages from 'src/i18n';
-import { Quasar, Cookies } from 'quasar';
+import { Quasar, Cookies, Lang } from 'quasar';
+import type { Ref } from 'vue';
 
 type Messages = Record<string, unknown>;
 
@@ -94,9 +95,23 @@ const i18n = createI18n<{ message: MessageSchema }, MessageLanguages>({
   messages,
 });
 
+/** the Quasar texts (table footer, dialog buttons, date picker) of each interface language */
+const quasarLangs: Record<string, () => Promise<{ default: unknown }>> = {
+  en: () => import('quasar/lang/en-US'),
+  fr: () => import('quasar/lang/fr'),
+};
+
 export default defineBoot(({ app }) => {
   // Set i18n instance on app
   app.use(i18n);
+  watch(
+    i18n.global.locale as unknown as Ref<string>,
+    async (locale) => {
+      const pack = quasarLangs[locale] ?? quasarLangs.en;
+      if (pack) Lang.set((await pack()).default as Parameters<typeof Lang.set>[0]);
+    },
+    { immediate: true },
+  );
 });
 
 // const systemStore = useSystemStore();

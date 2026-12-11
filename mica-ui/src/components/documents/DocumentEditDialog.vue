@@ -128,7 +128,7 @@ const snapshot = ref('');
 
 const commentRequired = computed(() => systemStore.configuration.isCommentsRequiredOnDocumentSave === true);
 const dirty = computed(() => show.value && !loading.value && snapshotOf() !== snapshot.value);
-const { confirmLeave } = useConfirmLeave(dirty);
+const { confirmLeave } = useConfirmLeave(dirty, true);
 
 function snapshotOf() {
   return modelSnapshot({ model: model.value, logo: logo.value?.id, schema: schema.value });

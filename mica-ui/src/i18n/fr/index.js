@@ -325,6 +325,7 @@ export default {
     saved: 'Document enregistré',
     unsaved_title: 'Modifications non enregistrées',
     unsaved_text: 'Les modifications seront perdues. Quitter la page ?',
+    unsaved_close_text: 'Les modifications seront perdues. Fermer sans enregistrer ?',
     not_found: 'Document introuvable',
     published: 'Document publié',
     unpublished: 'Document dépublié',
