@@ -259,8 +259,8 @@ export function noMembershipsQuery(query: string | undefined): string {
 const LUCENE_SPECIAL = /[+\-&|!(){}[\]^"~*?:\\/]/g;
 
 /**
- * The search query of a free text: each word is a prefix (special characters escaped), a quoted
- * text is searched as it is.
+ * The search query of a free text: each word is a prefix (special characters escaped), all of them
+ * required so that each word narrows the result; a quoted text is searched as it is.
  */
 export function searchQuery(text: string | undefined): string | undefined {
   const trimmed = text?.trim() ?? '';
@@ -269,7 +269,7 @@ export function searchQuery(text: string | undefined): string | undefined {
   return trimmed
     .split(/\s+/)
     .map((word) => `${word.replace(LUCENE_SPECIAL, '\\$&')}*`)
-    .join(' ');
+    .join(' AND ');
 }
 
 /**
@@ -281,9 +281,9 @@ export function fieldQuery(query: string, field: string, localized: boolean, loc
   const name = localized ? `${field}.${locale}.analyzed` : field;
   if (/^".+"$/.test(query)) return `${name}:${query}`;
   return query
-    .split(' ')
+    .split(' AND ')
     .map((part) => `${name}:${part}`)
-    .join(' ');
+    .join(' AND ');
 }
 
 /** the search query of the persons whose institution name, in the given language, starts with the words of the text */

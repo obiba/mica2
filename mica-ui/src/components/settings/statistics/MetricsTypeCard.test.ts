@@ -87,7 +87,7 @@ describe('MetricsTypeCard', () => {
     expect(chips).toHaveLength(2);
     expect(chips[0]!.text()).toContain('Under review');
     expect(chips[0]!.text()).toContain('1');
-    expect(chips[1]!.text()).toContain('To delete');
+    expect(chips[1]!.text()).toContain('Deleted');
     await chips[0]!.trigger('click');
     await flushPromises();
     expect(router.currentRoute.value.fullPath).toBe('/individual-studies?status=UNDER_REVIEW');

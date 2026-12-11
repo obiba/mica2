@@ -114,8 +114,9 @@
               </template>
             </q-banner>
             <document-view-panel :target="target" :document="document" />
-            <div v-if="study && hasEvents" class="q-mt-lg">
-              <div class="text-h5 q-mb-sm">{{ t('study.timeline') }}</div>
+            <!-- the heading styled as the section titles of the form (h3 in the forms converted from Mica 7) -->
+            <div v-if="study && hasEvents" class="json-form-wrapper q-mt-lg">
+              <h3>{{ t('study.timeline') }}</h3>
               <study-timeline
                 :populations="study.populations"
                 @select="(event) => onPopulationSelect(event.populationId, event.dceId)"
