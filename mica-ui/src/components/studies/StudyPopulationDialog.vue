@@ -25,7 +25,7 @@
         </q-btn>
       </q-card-section>
       <q-separator />
-      <q-card-section :class="maximized ? 'col scroll' : 'scroll'" :style="maximized ? '' : 'max-height: 70vh'">
+      <q-card-section ref="content" :class="maximized ? 'col scroll' : 'scroll'" :style="maximized ? '' : 'max-height: 70vh'">
         <entity-json-form
           v-if="item"
           ref="form"
@@ -36,13 +36,13 @@
         <div v-else>
           {{ t('document.not_found') }}
         </div>
-        <div v-if="invalid" class="text-negative q-mt-sm">{{ t('missing_required_fields') }}</div>
       </q-card-section>
       <q-separator />
       <document-save-bar
         with-comment
         :comment-required="commentRequired"
         :saving="saving"
+        :error="invalid ? t('missing_required_fields') : undefined"
         @save="onSave"
         @cancel="onCancel"
       />
@@ -67,6 +67,7 @@ import {
 import { conflictError, notifyPotentialConflicts } from 'src/composables/useDocumentActions';
 import { useConfirmLeave } from 'src/composables/useConfirmLeave';
 import { notifyError } from 'src/utils/notify';
+import { scrollToFirstError } from 'src/utils/html';
 import { localized } from 'src/utils/persons';
 import { byWeight, isValidId, nextId } from 'src/utils/studies';
 
@@ -97,6 +98,7 @@ const fields = computed(() => (props.isDce ? DCE_FIELDS : POPULATION_FIELDS));
 const existingId = computed(() => (props.isDce ? props.dceId : props.populationId));
 
 const form = ref<InstanceType<typeof EntityJsonForm>>();
+const content = ref<ComponentPublicInstance>();
 const saving = ref(false);
 const invalid = ref(false);
 const population = computed(() => props.study.populations?.find((candidate) => candidate.id === props.populationId));
@@ -185,7 +187,10 @@ function updatedStudy(current: StudyDto, updated: Item): StudyDto {
 async function onSave(comment: string | undefined) {
   if (!item.value) return;
   invalid.value = !form.value?.validate() || idErrors.value.length > 0;
-  if (invalid.value) return;
+  if (invalid.value) {
+    scrollToFirstError(content.value?.$el);
+    return;
+  }
   const updated = fromModel(item.value, model.value, fields.value);
   saving.value = true;
   try {

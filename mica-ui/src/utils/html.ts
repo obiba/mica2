@@ -12,3 +12,13 @@ export function decodeHtml(text: string | undefined): string {
   textarea.innerHTML = text;
   return textarea.value;
 }
+
+/**
+ * Brings the first error shown in an element into view, once rendered: after a refused save, the invalid field
+ * may be off screen.
+ */
+export function scrollToFirstError(root: Element | undefined) {
+  requestAnimationFrame(() =>
+    root?.querySelector('.q-field--error, .text-negative')?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+  );
+}

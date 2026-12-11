@@ -5,12 +5,12 @@
         <div class="text-h6">{{ person ? fullName(person) : t('persons.new') }}</div>
       </q-card-section>
       <q-separator />
-      <q-card-section style="max-height: 70vh" class="scroll">
+      <q-card-section ref="content" style="max-height: 70vh" class="scroll">
         <person-form ref="form" v-model="model" />
-        <div v-if="invalid" class="text-negative q-mt-sm">{{ t('missing_required_fields') }}</div>
       </q-card-section>
       <q-separator />
       <q-card-actions align="right" class="bg-grey-3">
+        <div v-if="invalid" role="alert" class="text-negative q-mr-md">{{ t('missing_required_fields') }}</div>
         <q-btn flat :label="t('cancel')" color="secondary" :disable="saving" @click="onCancel" />
         <q-btn :label="t('save')" color="primary" :loading="saving" @click="onSave" />
       </q-card-actions>
@@ -25,6 +25,7 @@ import PersonForm from 'src/components/persons/PersonForm.vue';
 import type { FormModel } from 'src/composables/useDocumentModel';
 import { usePersonsStore } from 'src/stores/persons';
 import { notifyError } from 'src/utils/notify';
+import { scrollToFirstError } from 'src/utils/html';
 import {
   fromPersonModel,
   fullName,
@@ -49,6 +50,7 @@ const $q = useQuasar();
 const { t } = useI18n();
 
 const form = ref<InstanceType<typeof PersonForm>>();
+const content = ref<ComponentPublicInstance>();
 const saving = ref(false);
 const invalid = ref(false);
 const model = ref<FormModel>({});
@@ -90,7 +92,10 @@ function newMember(dto: PersonDto, membership: NewMembership): PersonDto {
 
 async function onSave() {
   invalid.value = !form.value?.validate();
-  if (invalid.value) return;
+  if (invalid.value) {
+    scrollToFirstError(content.value?.$el);
+    return;
+  }
   const before = original();
   const dto = fromPersonModel(before, model.value);
   saving.value = true;

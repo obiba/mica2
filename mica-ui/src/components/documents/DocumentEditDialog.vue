@@ -20,7 +20,7 @@
         </q-btn>
       </q-card-section>
       <q-separator />
-      <q-card-section :class="maximized ? 'col scroll' : 'scroll'" :style="maximized ? '' : 'max-height: 70vh'">
+      <q-card-section ref="content" :class="maximized ? 'col scroll' : 'scroll'" :style="maximized ? '' : 'max-height: 70vh'">
         <q-spinner-dots v-if="loading" color="primary" size="2em" />
         <div v-else-if="document">
           <document-logo-input
@@ -58,7 +58,6 @@
             />
           </div>
           <entity-json-form ref="form" v-model="model" :form-path="target.formPath" />
-          <div v-if="invalid" class="text-negative q-mt-sm">{{ t('missing_required_fields') }}</div>
         </div>
         <div v-else>
           {{ t('document.not_found') }}
@@ -69,6 +68,7 @@
         :with-comment="!!id"
         :comment-required="commentRequired"
         :saving="saving"
+        :error="invalid ? t('missing_required_fields') : undefined"
         @save="onSave"
         @cancel="onCancel"
       />
@@ -87,6 +87,7 @@ import { modelSnapshot, useDocumentModel, type FormModel } from 'src/composables
 import { useConfirmLeave } from 'src/composables/useConfirmLeave';
 import type { DocumentDto } from 'src/stores/documents';
 import { notifyError } from 'src/utils/notify';
+import { scrollToFirstError } from 'src/utils/html';
 import { sourceText, tableSource, type DatasetTable } from 'src/utils/datasets';
 
 interface Props {
@@ -111,6 +112,7 @@ const { target } = useDocumentTarget(
 const { toModel, fromModel } = useDocumentModel(() => props.type);
 
 const form = ref<InstanceType<typeof EntityJsonForm>>();
+const content = ref<ComponentPublicInstance>();
 const loading = ref(true);
 const saving = ref(false);
 const invalid = ref(false);
@@ -158,7 +160,10 @@ async function onSave(comment: string | undefined) {
   const current = document.value;
   if (!current) return;
   invalid.value = !form.value?.validate() || (withSchema.value && !schema.value);
-  if (invalid.value) return;
+  if (invalid.value) {
+    scrollToFirstError(content.value?.$el);
+    return;
+  }
   const dto = fromModel(current, model.value);
   if (withSchema.value && schema.value) {
     (dto as DatasetDto).protocol = { harmonizationTable: schema.value, studyTables: [], harmonizationTables: [] };

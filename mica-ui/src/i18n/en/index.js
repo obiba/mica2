@@ -275,7 +275,7 @@ export default {
   help: 'Help',
   inherited_from: 'Inherited from: {parent}',
   last_modified: 'Last modified',
-  missing_required_fields: 'Missing required fields',
+  missing_required_fields: 'Some fields are missing or invalid',
   more_actions: 'More actions',
   my_profile: 'My Profile',
   name_hint: 'Name must be unique',
