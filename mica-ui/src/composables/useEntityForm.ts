@@ -2,7 +2,7 @@ import type { MaybeRefOrGetter } from 'vue';
 import { toJsonForms } from '@obiba/quasar-ui-json-form';
 import type { AsfDiagnostic } from '@obiba/quasar-ui-json-form';
 import { notifyError } from 'src/utils/notify';
-import { useFormsStore } from 'src/stores/forms';
+import { useFormsStore, type AsfForm } from 'src/stores/forms';
 
 export interface EntityFormOptions {
   /** render every control read-only */
@@ -22,6 +22,8 @@ export function useEntityForm(formPath: MaybeRefOrGetter<string>, options: Entit
   const loading = ref(false);
   const schema = ref<Record<string, unknown>>();
   const uischema = ref<Record<string, unknown>>();
+  /** the texts stored with the form: the messages it gives to its controls (`website.error.pattern`) */
+  const translations = ref<NonNullable<AsfForm['translations']>>({});
   const diagnostics = ref<AsfDiagnostic[]>([]);
   const ready = computed(() => schema.value !== undefined && uischema.value !== undefined);
 
@@ -43,11 +45,13 @@ export function useEntityForm(formPath: MaybeRefOrGetter<string>, options: Entit
       });
       schema.value = result.schema;
       uischema.value = result.uischema;
+      translations.value = form.translations ?? {};
       diagnostics.value = result.diagnostics;
     } catch (error) {
       if (call !== current) return;
       schema.value = undefined;
       uischema.value = undefined;
+      translations.value = {};
       notifyError(error);
     } finally {
       if (call === current) loading.value = false;
@@ -56,5 +60,5 @@ export function useEntityForm(formPath: MaybeRefOrGetter<string>, options: Entit
 
   watch([() => toValue(formPath), locale, () => toValue(options.readonly)], load, { immediate: true });
 
-  return { loading, ready, schema, uischema, diagnostics, reload: load };
+  return { loading, ready, schema, uischema, translations, diagnostics, reload: load };
 }

@@ -66,6 +66,25 @@ describe('EntityJsonForm', () => {
     expect(form.validate()).toBe(true);
   });
 
+  it('shows the messages of its controls stored with the form', async () => {
+    const schema = JSON.parse(networkForm.schema);
+    schema.properties.website.pattern = '^https?://\\S+$';
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        ...networkForm,
+        schema: JSON.stringify(schema),
+        translations: JSON.stringify({ en: { 'website.error.pattern': 'Must start with http:// or https://' } }),
+      },
+    });
+    const wrapper = mountForm({ modelValue: { website: 'not a url' } });
+    await flushPromises();
+    const form = wrapper.vm as unknown as { validate: () => boolean };
+    expect(form.validate()).toBe(false);
+    await flushPromises();
+    expect(wrapper.text()).toContain('Must start with http:// or https://');
+    expect(wrapper.text()).not.toContain('expected format');
+  });
+
   it('opens the links to other sites in a new tab, not in place of the form', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const wrapper = mountForm({ modelValue: {} });

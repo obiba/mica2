@@ -8,6 +8,7 @@
       :uischema="converted.uischema"
       :readonly="readonly"
       :languages="languages"
+      :translations="translations"
       :validation-mode="validationMode"
       :additional-errors="additionalErrors ?? []"
       @update:model-value="emit('update:modelValue', $event)"
@@ -41,7 +42,7 @@ const emit = defineEmits<{
 const systemStore = useSystemStore();
 const languages = computed(() => systemStore.languages);
 
-const { loading, schema, uischema } = useEntityForm(() => props.formPath, { readonly: () => props.readonly === true });
+const { loading, schema, uischema, translations } = useEntityForm(() => props.formPath, { readonly: () => props.readonly === true });
 const converted = computed(() =>
   schema.value && uischema.value ? { schema: schema.value, uischema: uischema.value } : undefined,
 );

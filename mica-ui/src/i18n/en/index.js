@@ -173,6 +173,7 @@ export default {
       state: 'State/Province',
       country: 'Country',
     },
+    email_format: 'Must be an email address',
     memberships: 'Memberships',
     no_memberships: '{name} is not member of any study, initiative or network.',
     no_entity_memberships: 'None.',

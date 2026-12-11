@@ -198,4 +198,12 @@ describe('PersonForm title', () => {
     expect(model(wrapper).title).toBeUndefined();
     expect(model(wrapper).lastName).toBe('Doe');
   });
+
+  it('says what an email address must be', async () => {
+    const wrapper = await mountForm({ lastName: 'Doe', email: 'not-an-email' });
+    const form = wrapper.vm as unknown as { validate: () => boolean };
+    expect(form.validate()).toBe(false);
+    await flushPromises();
+    expect(wrapper.text()).toContain('Must be an email address');
+  });
 });

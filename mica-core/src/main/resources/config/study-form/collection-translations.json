@@ -1,6 +1,7 @@
 {
   "en": {
     "website": "Website",
+    "website.error.pattern": "Must start with http:// or https://",
     "funding": "Funding",
     "suppl-info": "Supplementary Information",
     "study_taxonomy.vocabulary.methods-design.title": "Study design",
@@ -86,6 +87,7 @@
   },
   "fr": {
     "website": "Site web",
+    "website.error.pattern": "Doit commencer par http:// ou https://",
     "funding": "Financement",
     "suppl-info": "Informations supplémentaires",
     "study_taxonomy.vocabulary.methods-design.title": "Définitions d'étude",

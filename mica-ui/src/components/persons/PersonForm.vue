@@ -5,6 +5,7 @@
     :uischema="uischema"
     :readonly="readonly"
     :languages="systemStore.languages"
+    :translations="translations"
     :validation-mode="validationMode"
     :renderers="renderers"
     @update:model-value="emit('update:modelValue', $event)"
@@ -29,7 +30,7 @@ interface Props {
 
 const props = defineProps<Props>();
 const emit = defineEmits<{ 'update:modelValue': [model: FormModel] }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const systemStore = useSystemStore();
 
 const field = (key: string) => t(`persons.field.${key}`);
@@ -64,6 +65,9 @@ const column = (title: string, paths: string[], extras: object[] = []) => ({
     ...paths.map(control),
   ],
 });
+
+/** the message of the email format error, in place of the generic one */
+const translations = computed(() => ({ [locale.value]: { 'email.error.pattern': t('persons.email_format') } }));
 
 /** the institution search, above the institution fields */
 const renderers = [{ tester: rankWith(10, uiTypeIs('InstitutionSearch')), renderer: markRaw(InstitutionSearch) }];

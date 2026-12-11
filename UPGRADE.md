@@ -157,6 +157,14 @@ year). The data collection event checks (end year, month and day not before the 
 ones) need no change: they apply to every data collection event form saved with the form
 builder.
 
+**Format messages of the form fields.** A field with a `pattern` showed "The value is not
+in the expected format". A form can now give the message of each field in its
+translations, as `<field>.error.pattern` (or any other check: `<field>.error.required`...).
+The default study form says "Must start with http:// or https://" for its Website. To get
+it in an existing study form, add to its translations, in each language (Settings,
+Individual study form, Translations or Source tab):
+`"website.error.pattern": "Must start with http:// or https://"`.
+
 **Study import.** Importing studies from another Mica server (`/ws/draft/studies/import/*`)
 now requires the `mica-administrator`, `mica-reviewer` or `mica-editor` role, the
 same users the previous administration application showed the import button to.
