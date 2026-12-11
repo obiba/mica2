@@ -125,6 +125,8 @@ function setStatusFilter(filter: StateFilter | undefined) {
   const query = { ...route.query };
   if (filter) query.status = filter;
   else delete query.status;
+  // a new filter opens on the first page
+  delete query.page;
   router.replace({ query });
 }
 
@@ -135,6 +137,8 @@ function setSearchText(text: string | number | null) {
   const query = { ...route.query };
   if (text) query.q = String(text);
   else delete query.q;
+  // a new search text opens on the first page
+  delete query.page;
   router.replace({ query });
 }
 
@@ -212,6 +216,34 @@ function defaultPagination(): Pagination {
 
 const pagination = ref<Pagination>(defaultPagination());
 
+/** the pagination carried by the `page`, `size`, `sort` and `desc` route queries, so that Back finds the list as left */
+function routePagination(): Pagination {
+  const { page, size, sort, desc } = route.query;
+  const pagination = defaultPagination();
+  const pageNumber = Number(page);
+  if (Number.isInteger(pageNumber) && pageNumber > 1) pagination.page = pageNumber;
+  if (ROWS_PER_PAGE.includes(Number(size))) pagination.rowsPerPage = Number(size);
+  if (columns.value.some((column) => column.sortable && column.name === sort)) pagination.sortBy = sort as string;
+  pagination.descending = desc === 'true';
+  return pagination;
+}
+
+/** puts the pagination in the route queries, the default values left out: the list follows the route */
+function setRoutePagination({ page, rowsPerPage, sortBy, descending }: Pagination) {
+  const query = { ...route.query };
+  const values = {
+    page: page !== 1 && page,
+    size: rowsPerPage !== ROWS_PER_PAGE[0] && rowsPerPage,
+    sort: sortBy !== 'id' && sortBy,
+    desc: descending,
+  };
+  Object.entries(values).forEach(([key, value]) => {
+    if (value) query[key] = String(value);
+    else delete query[key];
+  });
+  void router.replace({ query });
+}
+
 /**
  * the language of the localized sort: the UI language if configured, else the first configured one, the search
  * index having the sort fields of the configured languages only
@@ -264,10 +296,10 @@ async function request(next: Pagination) {
   }
 }
 
-/** a page, a sort or a page size asked by the table: a new sort keeps the current page */
+/** a page, a sort or a page size asked by the table, through the route: a new sort keeps the current page */
 function onRequest({ pagination: next }: { pagination: Pagination }) {
   const sorted = next.sortBy !== pagination.value.sortBy || next.descending !== pagination.value.descending;
-  void request(sorted ? { ...next, page: pagination.value.page ?? 1 } : next);
+  setRoutePagination(sorted ? { ...next, page: pagination.value.page ?? 1 } : next);
 }
 
 /** reloads the current page */
@@ -275,28 +307,30 @@ function load() {
   return request(pagination.value);
 }
 
-// a new type opens on its first page in the order of the ids, a new filter or search text on the first page, a new
-// search field (with a text) or language on the current page
+// the list follows the route: a new type opens on the page of the route queries (Back), else on its first page in the
+// order of the ids; a new filter or search text opens on the first page (no `page` query), a new search field, language,
+// page, page size or sort on the page of the route queries
 watch(
   () => ({
     type: props.target.type,
+    path: route.path,
     status: statusFilter.value,
     text: searchText.value,
     query: documentsQuery(),
     language: sortLanguage.value,
+    pagination: JSON.stringify(routePagination()),
   }),
   (now, before) => {
     if (!before || now.type !== before.type) {
       rows.value = [];
       degraded.value = false;
       // the controls of the previous type are not kept, should the request fail or the user page before it answers
-      pagination.value = defaultPagination();
+      pagination.value = routePagination();
       void request(pagination.value);
-    } else if (now.status !== before.status || now.text !== before.text) {
-      void request({ ...pagination.value, page: 1 });
-    } else if (now.query !== before.query || now.language !== before.language) {
-      void load();
+    } else if (now.path === before.path && JSON.stringify(now) !== JSON.stringify(before)) {
+      void request(routePagination());
     }
+    // else the list is being left, or nothing the list depends on changed (a search field without a text)
   },
   { immediate: true },
 );

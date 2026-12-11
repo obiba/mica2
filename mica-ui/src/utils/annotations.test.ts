@@ -98,4 +98,11 @@ describe('annotations', () => {
     expect(matchesFilter(vocabulary, 'ALCOHOL', 'fr')).toBe(true);
     expect(matchesFilter(vocabulary, 'disease', 'en')).toBe(false);
   });
+
+  it('filters without the accents', () => {
+    const vocabulary = { name: 'Health', title: [{ locale: 'fr', text: 'Santé' }] };
+    expect(matchesFilter(vocabulary, 'sante', 'fr')).toBe(true);
+    expect(matchesFilter(vocabulary, 'SANTÉ', 'fr')).toBe(true);
+    expect(matchesFilter({ name: 'Sante' }, 'santé', 'fr')).toBe(true);
+  });
 });

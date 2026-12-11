@@ -179,15 +179,15 @@ describe('DocumentsTable', () => {
   it('keeps the page on a new search field with a text, does not search again without a text', async () => {
     const wrapper = await onPage3();
     const sent = pending.length;
-    route.query = { field: 'acronym' };
+    route.query = { ...route.query, field: 'acronym' };
     await flushPromises();
     expect(pending).toHaveLength(sent);
 
-    route.query = { field: 'acronym', q: 'abc' };
+    route.query = { ...route.query, field: 'acronym', q: 'abc' };
     await (await last()).respond(ids(10, 21), 50);
     await ask(wrapper, { page: 3 });
     await (await last()).respond(ids(10, 21), 50);
-    route.query = { field: 'name', q: 'abc' };
+    route.query = { ...route.query, field: 'name', q: 'abc' };
     expect((await last()).params).toMatchObject({ from: 20 });
     expect((await last()).params.query).toContain('name.');
   });
@@ -195,12 +195,12 @@ describe('DocumentsTable', () => {
   it('never shows an empty page: a page past the end is replaced by the last page', async () => {
     const wrapper = mountTable();
     await (await last()).respond(ids(10), 50);
-    route.query = { field: 'acronym', q: 'abc' };
+    route.query = { ...route.query, field: 'acronym', q: 'abc' };
     await (await last()).respond(ids(10), 50);
     await ask(wrapper, { page: 3 });
     await (await last()).respond(ids(10, 21), 50);
     // the field change keeps the page 3, the search finds 12 documents: 2 pages
-    route.query = { field: 'name', q: 'abc' };
+    route.query = { ...route.query, field: 'name', q: 'abc' };
     const pastTheEnd = await last();
     expect(pastTheEnd.params).toMatchObject({ from: 20 });
     await pastTheEnd.respond([], 12);
@@ -247,6 +247,8 @@ describe('DocumentsTable', () => {
     const wrapper = await onPage3();
     await ask(wrapper, { sortBy: 'name', descending: true });
     await (await last()).respond(ids(10, 21), 50);
+    // another type is opened from the menu: a route without the queries of the previous list
+    route.query = {};
     await wrapper.setProps({ target: documentTarget('collected-dataset', '') });
     const request = await last();
     expect(request.params).toEqual({ from: 0, limit: 10, sort: 'id', order: 'asc' });
@@ -258,6 +260,8 @@ describe('DocumentsTable', () => {
     const wrapper = await onPage3();
     await ask(wrapper, { sortBy: 'name', descending: true });
     await (await last()).respond(ids(10, 21), 50);
+    // another type is opened from the menu: a route without the queries of the previous list
+    route.query = {};
     await wrapper.setProps({ target: documentTarget('collected-dataset', '') });
     expect(table(wrapper).props('pagination')).toMatchObject({ page: 1, sortBy: 'id', descending: false, rowsNumber: 0 });
     const sent = pending.length;
@@ -266,6 +270,36 @@ describe('DocumentsTable', () => {
     expect(pending).toHaveLength(sent);
     expect(table(wrapper).props('pagination')).toMatchObject({ page: 1, sortBy: 'id', rowsNumber: 0 });
     expect(shownIds(wrapper)).toEqual([]);
+  });
+
+  it('keeps the page, size and sort in the route queries, and opens on them (Back)', async () => {
+    const wrapper = await onPage3();
+    await ask(wrapper, { sortBy: 'lastUpdated', descending: true, rowsPerPage: 25 });
+    await (await last()).respond(ids(25, 51), 100);
+    expect(route.query).toEqual({ page: '3', size: '25', sort: 'lastUpdated', desc: 'true' });
+    wrapper.unmount();
+    mountTable();
+    expect((await last()).params).toEqual({ from: 50, limit: 25, sort: 'lastModifiedDate', order: 'desc' });
+  });
+
+  it('never changes the route on a response, a navigation away or a search may be pending', async () => {
+    const wrapper = await onPage3();
+    await ask(wrapper, { page: 4 });
+    const query = route.query;
+    await (await last()).respond(ids(10, 31), 50);
+    expect(route.query).toBe(query);
+  });
+
+  it('follows the route queries of the same list: menu entry, Back and Forward', async () => {
+    const wrapper = await onPage3();
+    // the menu entry of the list shown
+    route.query = {};
+    expect((await last()).params).toMatchObject({ from: 0, sort: 'id' });
+    await (await last()).respond(ids(10), 50);
+    expect(table(wrapper).props('pagination')).toMatchObject({ page: 1 });
+    // Forward
+    route.query = { page: '3' };
+    expect((await last()).params).toMatchObject({ from: 20 });
   });
 
   it('reloads the current page when asked (studies import)', async () => {
