@@ -19,6 +19,8 @@ export interface EntityConfig {
   label: string;
   /** i18n key of the settings entry caption */
   caption: string;
+  /** the icon of the document type, in the menu, the dashboard and the indexing settings */
+  icon: string;
   forms: EntityConfigForm[];
   /** the permissions on any draft document and the accesses to any published one: `/config/{name}/permissions` */
   permissions: string;
@@ -39,6 +41,7 @@ const ENTITY_CONFIGS: Record<DocumentType, EntityConfig> = {
   network: {
     label: 'settings.network',
     caption: 'settings.network_caption',
+    icon: 'hub',
     forms: [form({ name: 'network', type: EntityFormDto_Type.Network }, 'network')],
     permissions: 'network',
     isEnabled: (configuration) => configuration.isNetworkEnabled === true,
@@ -46,6 +49,7 @@ const ENTITY_CONFIGS: Record<DocumentType, EntityConfig> = {
   'individual-study': {
     label: 'settings.individual_study',
     caption: 'settings.individual_study_caption',
+    icon: 'book',
     forms: [
       form({ name: 'individual-study', type: EntityFormDto_Type.Study }, 'individual_study'),
       form({ name: 'population', type: EntityFormDto_Type.Population }, 'population', 'groups'),
@@ -61,6 +65,7 @@ const ENTITY_CONFIGS: Record<DocumentType, EntityConfig> = {
   'harmonization-study': {
     label: 'settings.harmonization_study',
     caption: 'settings.harmonization_study_caption',
+    icon: 'join_inner',
     forms: [form({ name: 'harmonization-study', type: EntityFormDto_Type.HarmonizationStudy }, 'harmonization_study')],
     permissions: 'harmonization-study',
     isEnabled: () => true,
@@ -68,6 +73,7 @@ const ENTITY_CONFIGS: Record<DocumentType, EntityConfig> = {
   'collected-dataset': {
     label: 'settings.collected_dataset',
     caption: 'settings.collected_dataset_caption',
+    icon: 'table_chart',
     forms: [form({ name: 'collected-dataset', type: EntityFormDto_Type.CollectedDataset }, 'collected_dataset')],
     permissions: 'collected-dataset',
     isEnabled: (configuration) => configuration.isCollectedDatasetEnabled === true,
@@ -75,6 +81,7 @@ const ENTITY_CONFIGS: Record<DocumentType, EntityConfig> = {
   'harmonized-dataset': {
     label: 'settings.harmonized_dataset',
     caption: 'settings.harmonized_dataset_caption',
+    icon: 'table_view',
     forms: [form({ name: 'harmonized-dataset', type: EntityFormDto_Type.HarmonizedDataset }, 'harmonized_dataset')],
     permissions: 'harmonized-dataset',
     isEnabled: (configuration) => configuration.isHarmonizedDatasetEnabled === true,
@@ -82,6 +89,7 @@ const ENTITY_CONFIGS: Record<DocumentType, EntityConfig> = {
   project: {
     label: 'settings.project',
     caption: 'settings.project_caption',
+    icon: 'science',
     forms: [form({ name: 'project' }, 'project')],
     permissions: 'project',
     isEnabled: (configuration) => configuration.isProjectEnabled === true,

@@ -31,7 +31,7 @@
       </q-item>
       <q-item v-if="isEnabled('network')" to="/networks">
         <q-item-section avatar>
-          <q-icon name="hub" />
+          <q-icon :name="entityConfig('network').icon" />
         </q-item-section>
         <q-item-section>
           <q-item-label>{{ t('networks.title') }}</q-item-label>
@@ -44,7 +44,7 @@
       </q-item>
       <q-item to="/individual-studies">
         <q-item-section avatar class="q-ml-md">
-          <q-icon name="book" />
+          <q-icon :name="entityConfig('individual-study').icon" />
         </q-item-section>
         <q-item-section>
           <q-item-label>{{ t('individual.studies.title') }}</q-item-label>
@@ -52,7 +52,7 @@
       </q-item>
       <q-item v-if="isEnabled('collected-dataset')" :to="`/collected-datasets`">
         <q-item-section avatar class="q-ml-md">
-          <q-icon name="splitscreen" />
+          <q-icon :name="entityConfig('collected-dataset').icon" />
         </q-item-section>
         <q-item-section>
           <q-item-label>{{ t('individual.datasets.title') }}</q-item-label>
@@ -65,7 +65,7 @@
       </q-item>
       <q-item to="/harmonization-studies">
         <q-item-section avatar class="q-ml-md">
-          <q-icon name="book" />
+          <q-icon :name="entityConfig('harmonization-study').icon" />
         </q-item-section>
         <q-item-section>
           <q-item-label>{{ t('harmonization.studies.title') }}</q-item-label>
@@ -73,7 +73,7 @@
       </q-item>
       <q-item v-if="isEnabled('harmonized-dataset')" :to="`/harmonized-datasets`">
         <q-item-section avatar class="q-ml-md">
-          <q-icon name="splitscreen" />
+          <q-icon :name="entityConfig('harmonized-dataset').icon" />
         </q-item-section>
         <q-item-section>
           <q-item-label>{{ t('harmonization.datasets.title') }}</q-item-label>
@@ -81,7 +81,7 @@
       </q-item>
       <q-item v-if="isEnabled('project')" :to="`/projects`">
         <q-item-section avatar>
-          <q-icon name="science" />
+          <q-icon :name="entityConfig('project').icon" />
         </q-item-section>
         <q-item-section>
           <q-item-label>{{ t('research_projects.title') }}</q-item-label>
