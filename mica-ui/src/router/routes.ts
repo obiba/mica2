@@ -4,8 +4,9 @@ import { entityConfigRoute } from 'src/utils/entityConfigs';
 
 /** the list and view routes of a document type, served by the shared pages */
 function documentRoutes(documentType: DocumentType): RouteRecordRaw[] {
-  const meta = { documentType };
-  const { listRoute } = documentTarget(documentType, '');
+  const { listRoute, labels } = documentTarget(documentType, '');
+  // i18n key of the tab title (MainLayout), the settings pages have theirs from the path
+  const meta = { documentType, title: labels.title };
   return [
     { path: listRoute.substring(1), component: () => import('pages/DocumentsPage.vue'), meta },
     { path: `${documentType}/:id/:tab?`, component: () => import('pages/DocumentPage.vue'), meta },
@@ -18,8 +19,8 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     component: () => import('layouts/MainLayout.vue'),
     children: [
-      { path: '', component: () => import('pages/IndexPage.vue') },
-      { path: 'settings', component: () => import('pages/SettingsPage.vue') },
+      { path: '', component: () => import('pages/IndexPage.vue'), meta: { title: 'dashboard.title' } },
+      { path: 'settings', component: () => import('pages/SettingsPage.vue'), meta: { title: 'settings.title' } },
       { path: 'settings/general', component: () => import('pages/SettingsGeneralPage.vue') },
       { path: 'settings/notifications', component: () => import('pages/SettingsNotificationsPage.vue') },
       { path: 'settings/data-access', component: () => import('pages/SettingsDataAccessPage.vue') },
@@ -36,9 +37,9 @@ const routes: RouteRecordRaw[] = [
         meta: { documentType },
       })),
       ...DOCUMENT_TYPES.flatMap(documentRoutes),
-      { path: 'files', component: () => import('pages/FilesPage.vue') },
-      { path: 'persons', component: () => import('pages/PersonsPage.vue') },
-      { path: 'persons/:id/:tab?', component: () => import('pages/PersonPage.vue') },
+      { path: 'files', component: () => import('pages/FilesPage.vue'), meta: { title: 'files.title' } },
+      { path: 'persons', component: () => import('pages/PersonsPage.vue'), meta: { title: 'persons.title' } },
+      { path: 'persons/:id/:tab?', component: () => import('pages/PersonPage.vue'), meta: { title: 'persons.title' } },
     ],
   },
 

@@ -127,6 +127,21 @@ onMounted(() => {
 
 const username = computed(() => authStore.session?.username || '?');
 
+// the tab title: "<document id> · <page> · <site name>"; a settings page is titled by its entry of the settings page
+watchEffect(() => {
+  const route = router.currentRoute.value;
+  const settings = /^\/settings\/([^/]+)/.exec(route.path)?.[1];
+  const title = settings ? `settings.${settings.replace(/-/g, '_')}` : (route.meta.title as string | undefined);
+  document.title = [
+    route.meta.documentType && !settings ? route.params.id : undefined,
+    title && t(title),
+    settings && t('settings.title'),
+    systemStore.configurationPublic?.name || 'Mica',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+});
+
 function toggleLeftDrawer() {
   leftDrawerOpen.value = !leftDrawerOpen.value;
 }
