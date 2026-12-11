@@ -1,5 +1,6 @@
 import { api } from 'src/boot/api';
 import { notifyError } from 'src/utils/notify';
+import { deepMerge, i18n, locales, messages as builtinMessages } from 'src/boot/i18n';
 
 /** the translations of a language, by dotted key */
 export type Messages = Record<string, string>;
@@ -33,6 +34,28 @@ export function unflatten(messages: Messages): Record<string, unknown> {
     node[last] = value;
   });
   return tree;
+}
+
+/** the namespace of the custom translations that override the administration texts */
+const ADMIN_PREFIX = 'admin';
+
+/**
+ * Merges the custom translations under `admin.` over the built-in texts of the administration, in each language
+ * (e.g. `admin.dataset.harmonized_tables` overrides `dataset.harmonized_tables`). Apart from the public site keys,
+ * an override of one does not change the other. Unknown keys and empty values are ignored.
+ */
+export async function applyCustomMessages(): Promise<void> {
+  await Promise.all(
+    locales.map(async (locale) => {
+      const builtin = builtinMessages[locale as keyof typeof builtinMessages] as Record<string, unknown>;
+      const known = flatten(builtin);
+      const custom = flatten((await api.get(`/config/i18n/custom/${locale}.json`)).data?.[ADMIN_PREFIX]);
+      const overrides = Object.fromEntries(
+        Object.entries(custom).filter(([key, value]) => value !== '' && known[key] !== undefined),
+      );
+      i18n.global.setLocaleMessage(locale as never, deepMerge(builtin, unflatten(overrides)) as never);
+    }),
+  );
 }
 
 /**
@@ -145,6 +168,7 @@ export function useTranslations() {
         });
       }
       saved.value = JSON.stringify(custom.value);
+      applyCustomMessages().catch(notifyError);
       return true;
     } catch (error) {
       notifyError(error);
@@ -191,6 +215,7 @@ export function useTranslations() {
       notifyError(error);
       return false;
     }
+    applyCustomMessages().catch(notifyError);
     return load(languages.value);
   }
 
