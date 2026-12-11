@@ -208,6 +208,20 @@ public class FileSystemServiceDeleteTest {
   }
 
   /**
+   * The root folder counts its sub-folders and files like any folder: its path already ends with a slash.
+   */
+  @Test
+  public void test_count_root_folder_items() {
+    createFile("/", FileSystemService.DIR_NAME);
+    createFile("/", "readme.txt");
+    createFile("/network", FileSystemService.DIR_NAME);
+    createFile("/project", FileSystemService.DIR_NAME);
+    createFile("/network/n1", FileSystemService.DIR_NAME);
+
+    assertThat(fileSystemService.countAttachmentStates("/", false)).isEqualTo(3);
+  }
+
+  /**
    * The published file system gets the published revision of a file, the draft one gets its latest revision.
    */
   @Test

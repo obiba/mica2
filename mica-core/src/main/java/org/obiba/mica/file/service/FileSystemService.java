@@ -602,8 +602,8 @@ public class FileSystemService {
         : attachmentStateRepository.countByPath(pathRegEx);
     count = count == 0 ? 0 : count - 1;
 
-    // count the sub-folders in the folder
-    pathRegEx = String.format("^%s/[^/]+$", Pattern.quote(path));
+    // count the sub-folders in the folder, the root path already ends with a slash
+    pathRegEx = FileUtils.isRoot(path) ? "^/[^/]+$" : String.format("^%s/[^/]+$", Pattern.quote(path));
     long dirs = publishedFS
         ? (subjectAclService.isOpenAccess()
         ? attachmentStateRepository.countByPathAndNameAndPublishedAttachmentNotNull(pathRegEx, DIR_NAME)
