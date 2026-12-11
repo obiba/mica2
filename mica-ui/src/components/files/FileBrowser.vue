@@ -32,7 +32,7 @@
             @update:recursively="onRecursively"
           />
         </div>
-        <div :class="isCurrentFile ? 'col-12 col-md-8' : 'col-12 col-md-6'">
+        <div :class="isCurrentFile ? 'col-12 col-md-8' : 'col-12 col-md-9 col-lg-6'">
           <files-table
             v-if="!isCurrentFile"
             v-model:selected="selected"
@@ -54,7 +54,8 @@
             />
           </slot>
         </div>
-        <div :class="isCurrentFile ? 'col-12 col-md-4' : 'col-12 col-md-3'">
+        <!-- below the table until large screens, so that the table is not squeezed between the side panels -->
+        <div :class="isCurrentFile ? 'col-12 col-md-4' : 'col-12 col-md-9 offset-md-3 col-lg-3 offset-lg-0'">
           <file-detail-panel :document="document" @edit="showDetails = true" />
           <q-card v-if="document.permissions?.publish" flat bordered class="q-mt-md">
             <q-card-section class="row items-center no-wrap">
