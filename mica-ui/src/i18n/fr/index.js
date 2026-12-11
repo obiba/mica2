@@ -419,6 +419,7 @@ export default {
     delete_study_table: "Supprimer la table d'étude",
     delete_study_table_text: "Supprimer la table d'étude ? L'ensemble de données n'aura plus de variables.",
     study: 'Étude',
+    individual_study: 'Étude individuelle',
     initiative: "Initiative d'harmonisation",
     harmonized_table: 'Table harmonisée',
     harmonized_table_info: "Une table implémentant les variables harmonisées, par une étude individuelle (pour une population et un événement de collecte de données, le cas échéant) ou par une initiative d'harmonisation basée sur des données précédemment harmonisées.",

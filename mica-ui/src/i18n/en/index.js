@@ -419,6 +419,7 @@ export default {
     delete_study_table: 'Delete study table',
     delete_study_table_text: 'Delete the study table? The dataset will have no variables.',
     study: 'Study',
+    individual_study: 'Individual study',
     initiative: 'Harmonization initiative',
     harmonized_table: 'Harmonized table',
     harmonized_table_info: 'A table implementing the harmonized variables, by an individual study (for a population and a data collection event, if any) or by a harmonization initiative based on previously harmonized data.',

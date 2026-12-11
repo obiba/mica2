@@ -207,7 +207,7 @@ const rows = computed<Row[]>(() =>
       index,
       study: label(table.studyId, table.studySummary?.acronym),
       route: studyRoute(harmonization, table.studyId),
-      type: t(harmonization ? 'dataset.initiative' : 'dataset.study'),
+      type: t(harmonization ? 'dataset.initiative' : 'dataset.individual_study'),
       namespace: t(`dataset.source.${source.namespace}.title`),
       source: sourceText(source),
       name: localized(table.name, locale.value),
