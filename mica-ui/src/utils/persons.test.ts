@@ -145,14 +145,14 @@ describe('persons', () => {
 
   it('builds the search query of a free text', () => {
     expect(searchQuery('  ')).toBeUndefined();
-    expect(searchQuery('jan do')).toBe('jan* do*');
+    expect(searchQuery('jan do')).toBe('jan* AND do*');
     expect(searchQuery('a:b')).toBe('a\\:b*');
     expect(searchQuery('"jane doe"')).toBe('"jane doe"');
   });
 
   it('restricts the search query to a field', () => {
-    expect(fieldQuery('jan* do*', 'all', false, 'en')).toBe('jan* do*');
-    expect(fieldQuery('jan* do*', 'id', false, 'en')).toBe('id:jan* id:do*');
+    expect(fieldQuery('jan* AND do*', 'all', false, 'en')).toBe('jan* AND do*');
+    expect(fieldQuery('jan* AND do*', 'id', false, 'en')).toBe('id:jan* AND id:do*');
     expect(fieldQuery('jan*', 'name', true, 'fr')).toBe('name.fr.analyzed:jan*');
     expect(fieldQuery('"jane doe"', 'acronym', true, 'en')).toBe('acronym.en.analyzed:"jane doe"');
   });
@@ -237,7 +237,7 @@ describe('noMembershipsQuery', () => {
 
 describe('institutionQuery', () => {
   it('searches the start of the institution name words in the given language', () => {
-    expect(institutionQuery('mc gill', 'fr')).toBe('institution.name.fr.analyzed:mc* institution.name.fr.analyzed:gill*');
+    expect(institutionQuery('mc gill', 'fr')).toBe('institution.name.fr.analyzed:mc* AND institution.name.fr.analyzed:gill*');
     expect(institutionQuery('  ', 'en')).toBeUndefined();
   });
 });
