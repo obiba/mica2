@@ -44,7 +44,7 @@
       </q-card-section>
       <q-separator />
       <q-card-actions align="right" class="bg-grey-3">
-        <q-btn flat :label="t('cancel')" color="secondary" v-close-popup />
+        <q-btn flat :label="selectable && !empty ? t('cancel') : t('close')" color="secondary" v-close-popup />
         <q-btn
           v-if="selectable && !empty"
           :label="checked.size > 0 ? `${t('history.restore')} (${checked.size})` : t('history.restore')"
