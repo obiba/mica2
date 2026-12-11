@@ -7,6 +7,19 @@ import { flattenMessages, type Messages } from 'src/utils/formTranslations';
 export interface AsfForm {
   schema: Record<string, unknown>;
   definition: unknown;
+  /** the texts stored with the form by language (`{ "en": { "website.error.pattern": "..." } }`) */
+  translations?: Record<string, Record<string, unknown>> | undefined;
+}
+
+/** the texts stored with a form; unreadable ones are ignored, as the server does */
+function parseTranslations(json: string | undefined): AsfForm['translations'] {
+  if (!json) return undefined;
+  try {
+    return JSON.parse(json);
+  } catch (error) {
+    console.warn('[forms] cannot read the translations of the form', error);
+    return undefined;
+  }
 }
 
 /**
@@ -38,6 +51,7 @@ export const useFormsStore = defineStore('forms', () => {
           const form: AsfForm = {
             schema: JSON.parse(response.data.schema),
             definition: JSON.parse(response.data.definition),
+            translations: parseTranslations(response.data.translations),
           };
           forms.value[k] = form;
           return form;

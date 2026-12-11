@@ -182,6 +182,14 @@ code {
   max-width: 80vw !important;
 }
 
+// the scrolling content of a dialog card with `column no-wrap`: Quasar caps the card to the window
+// height, the content takes what the title and the buttons leave
+.dialog-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
 .q-json-form, .json-form-wrapper {
   h2 {
     margin-top: 0;

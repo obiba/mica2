@@ -1,4 +1,10 @@
 export default {
+  // the message of a website field in every form, unless the form gives its own (website.error.pattern)
+  website: {
+    error: {
+      pattern: 'Must start with http:// or https://',
+    },
+  },
   main: {
     powered_by: 'Powered by',
   },
@@ -173,6 +179,7 @@ export default {
       state: 'State/Province',
       country: 'Country',
     },
+    email_format: 'Must be an email address',
     memberships: 'Memberships',
     no_memberships: '{name} is not member of any study, initiative or network.',
     no_entity_memberships: 'None.',
@@ -275,7 +282,7 @@ export default {
   help: 'Help',
   inherited_from: 'Inherited from: {parent}',
   last_modified: 'Last modified',
-  missing_required_fields: 'Missing required fields',
+  missing_required_fields: 'Some fields are missing or invalid',
   more_actions: 'More actions',
   my_profile: 'My Profile',
   name_hint: 'Name must be unique',

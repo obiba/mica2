@@ -4,6 +4,11 @@ import { Quasar } from 'quasar';
 import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from 'src/boot/i18n';
 import networkForm from '../../../test/fixtures/network-form.json';
+import dceSchema from '../../../../mica-core/src/main/resources/config/data-collection-event-form/schema-mandatory.json';
+import dceDefinition from '../../../../mica-core/src/main/resources/config/data-collection-event-form/definition-mandatory.json';
+import projectSchema from '../../../../mica-core/src/main/resources/config/project-form/schema.json';
+import projectUischema from '../../../../mica-core/src/main/resources/config/project-form/uischema.json';
+import dceUischema from '../../../../mica-core/src/main/resources/config/data-collection-event-form/uischema-mandatory.json';
 import EntityJsonForm from './EntityJsonForm.vue';
 
 vi.mock('src/boot/api', () => ({
@@ -63,6 +68,64 @@ describe('EntityJsonForm', () => {
     });
     await flushPromises();
     const form = wrapper.vm as unknown as { validate: () => boolean };
+    expect(form.validate()).toBe(true);
+  });
+
+  it('shows the messages of its controls stored with the form', async () => {
+    const schema = JSON.parse(networkForm.schema);
+    schema.properties.website.pattern = '^https?://\\S+$';
+    vi.mocked(api.get).mockResolvedValue({
+      data: {
+        ...networkForm,
+        schema: JSON.stringify(schema),
+        translations: JSON.stringify({ en: { 'website.error.pattern': 'Must start with http:// or https://' } }),
+      },
+    });
+    const wrapper = mountForm({ modelValue: { website: 'not a url' } });
+    await flushPromises();
+    const form = wrapper.vm as unknown as { validate: () => boolean };
+    expect(form.validate()).toBe(false);
+    await flushPromises();
+    expect(wrapper.text()).toContain('Must start with http:// or https://');
+    expect(wrapper.text()).not.toContain('expected format');
+  });
+
+  it.each([
+    ['a form saved with the form builder', dceUischema],
+    ['an angular-schema-form one (Mica 7)', dceDefinition],
+  ])('checks the end year of a data collection event, %s', async (_label, definition) => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { type: 'DataCollectionEvent', schema: JSON.stringify(dceSchema), definition: JSON.stringify(definition) },
+    });
+    const wrapper = mount(EntityJsonForm, {
+      props: { formPath: '/config/data-collection-event/form', modelValue: {} },
+      global: { plugins: [Quasar, i18n] },
+    });
+    const valid = async (years: Record<string, number>) => {
+      await wrapper.setProps({ modelValue: { _id: 'e', _name: { en: 'E', fr: 'E' }, ...years } });
+      await flushPromises();
+      return (wrapper.vm as unknown as { validate: () => boolean }).validate();
+    };
+    await flushPromises();
+    expect(await valid({ _startYear: 2019, _endYear: 2021 })).toBe(true);
+    expect(await valid({ _startYear: 2021, _endYear: 2019 })).toBe(false);
+  });
+
+  it('refuses a project end date before its start date, with its own message', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { type: 'Project', schema: JSON.stringify(projectSchema), definition: JSON.stringify(projectUischema) },
+    });
+    const wrapper = mount(EntityJsonForm, {
+      props: { formPath: '/config/project/form', modelValue: { name: 'P', startDate: '2026-12-31', endDate: '2026-12-01' } },
+      global: { plugins: [Quasar, i18n] },
+    });
+    await flushPromises();
+    const form = wrapper.vm as unknown as { validate: () => boolean; errors: { message: string }[] };
+    expect(form.validate()).toBe(false);
+    // the t() tokens are resolved by the server: here the keys are left as they are
+    expect(form.errors.map((error) => error.message)).toEqual(['research-project.default.status.end-before-start']);
+    await wrapper.setProps({ modelValue: { name: 'P', startDate: '2026-12-01', endDate: '2026-12-31' } });
+    await flushPromises();
     expect(form.validate()).toBe(true);
   });
 

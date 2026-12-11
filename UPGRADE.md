@@ -154,8 +154,23 @@ of these bounds (a cohort started before 1900, a decimal number of participants)
 an error the next time it is edited and cannot be saved until it is corrected. Adapt
 the bounds to your data, and add the same checks to your own fields (e.g. a planned end
 year). The data collection event checks (end year, month and day not before the start
-ones) need no change: they apply to every data collection event form saved with the form
-builder.
+ones) need no change: they apply to every data collection event form, including the ones
+not yet saved with the form builder.
+
+**Format messages of the form fields.** A field with a `pattern` showed "The value is not
+in the expected format". A form can now give the message of each field in its
+translations, as `<field>.error.pattern` (or any other check: `<field>.error.required`...).
+A Website field says "Must start with http:// or https://" in every form, existing ones
+included, unless the form gives its own `website.error.pattern`.
+
+**Project end date.** The project form refuses an end date before the start date (the
+`"min": "startDate"` rule of `endDate`), but said "Not a valid date.". The default form now
+says "End date must be the same as or after the start date.". In an existing project
+form, set the `validationMessage` of the `endDate` control to
+`{ "dateInvalid": "t(research-project.default.status.date-error)", "dateMin": "t(research-project.default.status.end-before-start)" }`
+and add the `research-project.default.status.end-before-start` translation in each
+language. A form without the `min` rule accepts any end date: add it to the `endDate`
+control as `"rules": { "min": "startDate" }`.
 
 **Study import.** Importing studies from another Mica server (`/ws/draft/studies/import/*`)
 now requires the `mica-administrator`, `mica-reviewer` or `mica-editor` role, the

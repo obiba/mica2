@@ -13,6 +13,7 @@
       :error-message="t('required')"
     />
     <q-space v-else />
+    <div v-if="error" role="alert" class="text-negative q-pt-sm q-mr-md">{{ error }}</div>
     <div class="text-no-wrap q-pt-xs">
       <q-btn flat :label="t('cancel')" color="secondary" :disable="saving" @click="emit('cancel')" />
       <q-btn :label="t('save')" color="primary" :loading="saving" class="q-ml-sm" @click="onSave" />
@@ -27,6 +28,8 @@ interface Props {
   /** the configuration requires a comment on save */
   commentRequired?: boolean;
   saving?: boolean;
+  /** why the last save was refused, shown next to the buttons */
+  error?: string | undefined;
 }
 
 const props = defineProps<Props>();
