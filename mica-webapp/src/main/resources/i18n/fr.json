@@ -2461,7 +2461,7 @@
     },
     "default": {
       "status": {
-        "title": "Statut",
+        "title": "Calendrier",
         "help": "Spécifier le calendrier du projet.",
         "start": "Date de début",
         "start-help": "Date de début du projet.",
