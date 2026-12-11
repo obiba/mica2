@@ -1,11 +1,14 @@
 <template>
   <q-card flat bordered :class="['metrics-card full-height', color]">
     <q-card-section class="q-pb-none">
-      <div class="row items-center no-wrap">
-        <q-icon :name="icon" size="sm" color="grey-7" class="q-mr-sm" />
-        <div class="text-subtitle1 text-weight-medium ellipsis">
-          <router-link v-if="allRoute" :to="allRoute" class="title-link">{{ title }}</router-link>
-          <span v-else>{{ title }}</span>
+      <!-- the index health chip goes below the title when the line is too short for both -->
+      <div class="row items-center">
+        <div class="row items-center no-wrap">
+          <q-icon :name="icon" size="sm" color="grey-7" class="q-mr-sm" />
+          <div class="text-subtitle1 text-weight-medium">
+            <router-link v-if="allRoute" :to="allRoute" class="title-link">{{ title }}</router-link>
+            <span v-else>{{ title }}</span>
+          </div>
         </div>
         <q-space />
         <index-health-chip v-if="showIndexHealth" :count="metrics.notIndexed ?? 0" @click="onIndexHealth" />
@@ -75,12 +78,14 @@ import IndexHealthChip from 'src/components/settings/statistics/IndexHealthChip.
 import PublicationBar from 'src/components/settings/statistics/PublicationBar.vue';
 import StatTile from 'src/components/settings/statistics/StatTile.vue';
 import {
+  DOCUMENT_METRICS_TYPES,
   documentsListRoute,
   portalSearchUrl,
   type MetricsType,
   type TypeMetrics,
 } from 'src/composables/useContentMetrics';
 import type { StateFilter } from 'src/composables/useDocumentState';
+import { entityConfig } from 'src/utils/entityConfigs';
 import { formatNumber } from 'src/utils/numbers';
 
 /** the metrics of a document type: publication share, revision statuses, files, variables, index health */
@@ -102,15 +107,6 @@ const { t } = useI18n();
 const router = useRouter();
 const authStore = useAuthStore();
 
-const ICONS: Partial<Record<MetricsType, string>> = {
-  Network: 'hub',
-  Study: 'science',
-  HarmonizationStudy: 'join_inner',
-  StudyDataset: 'table_chart',
-  HarmonizationDataset: 'table_view',
-  Project: 'work',
-};
-
 /** light background by entity: networks blue, studies green, datasets yellow */
 const COLORS: Partial<Record<MetricsType, string>> = {
   Network: 'bg-grey-3',
@@ -124,7 +120,10 @@ const counts = computed(() => props.metrics.counts);
 const total = computed(() => counts.value.total ?? 0);
 const published = computed(() => counts.value.published ?? 0);
 const color = computed(() => COLORS[props.metrics.type]);
-const icon = computed(() => ICONS[props.metrics.type] ?? 'folder');
+const icon = computed(() => {
+  const type = DOCUMENT_METRICS_TYPES[props.metrics.type];
+  return type ? entityConfig(type).icon : 'folder';
+});
 const title = computed(() => t(`config.statistics.types.${props.metrics.type}`));
 
 const listRoute = (filter: StateFilter) => documentsListRoute(props.metrics.type, filter);

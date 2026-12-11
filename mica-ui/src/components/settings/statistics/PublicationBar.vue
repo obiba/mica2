@@ -11,16 +11,31 @@
       ></div>
     </div>
     <div class="row q-gutter-x-md q-gutter-y-xs q-mt-xs">
-      <div v-for="entry in legend" :key="entry.filter" class="row items-center no-wrap text-caption">
-        <span class="publication-swatch" :class="`publication-swatch--${entry.swatch}`"></span>
-        <router-link v-if="entry.to" :to="entry.to" class="legend-link" :title="t('config.statistics.view_list')">
-          {{ t(`documents.filter.${entry.filter}`) }}
-          <span class="text-weight-medium">{{ formatNumber(entry.value) }}</span>
-        </router-link>
-        <span v-else>
-          {{ t(`documents.filter.${entry.filter}`) }}
-          <span class="text-weight-medium">{{ formatNumber(entry.value) }}</span>
-        </span>
+      <div v-for="entry in legend" :key="entry.filter">
+        <div class="row items-center no-wrap text-caption">
+          <span class="publication-swatch" :class="`publication-swatch--${entry.swatch}`"></span>
+          <router-link v-if="entry.to" :to="entry.to" class="legend-link" :title="t('config.statistics.view_list')">
+            {{ t(`documents.filter.${entry.filter}`) }}
+            <span class="text-weight-medium">{{ formatNumber(entry.value) }}</span>
+          </router-link>
+          <span v-else>
+            {{ t(`documents.filter.${entry.filter}`) }}
+            <span class="text-weight-medium">{{ formatNumber(entry.value) }}</span>
+          </span>
+        </div>
+        <!-- a part of the published ones, under them: Published + Not published = total -->
+        <div v-if="entry.sub" class="row items-center no-wrap text-caption q-pl-md">
+          <span class="publication-swatch" :class="`publication-swatch--${entry.sub.swatch}`"></span>
+          <router-link
+            v-if="entry.sub.to"
+            :to="entry.sub.to"
+            class="legend-link"
+            :title="t('config.statistics.view_list')"
+          >
+            {{ t('config.statistics.of_which_draft_ahead', { n: formatNumber(entry.sub.value) }) }}
+          </router-link>
+          <span v-else>{{ t('config.statistics.of_which_draft_ahead', { n: formatNumber(entry.sub.value) }) }}</span>
+        </div>
       </div>
     </div>
   </div>
@@ -58,18 +73,26 @@ const segments = computed(() => {
   ];
 });
 
-/** the published documents include the ones with a draft ahead: their swatch has both colours */
+/** the published documents include the ones with a draft ahead: their swatch has both colours, the draft ahead line is under them */
 const legend = computed(() => {
-  const entries: { filter: StateFilter; swatch: string; value: number }[] = [
-    { filter: 'PUBLISHED', swatch: 'published', value: props.published },
-    { filter: 'IN_EDITION', swatch: 'in-edition', value: Math.min(props.inEdition, props.published) },
+  const inEdition = {
+    filter: 'IN_EDITION' as StateFilter,
+    swatch: 'in-edition',
+    value: Math.min(props.inEdition, props.published),
+    to: props.listRoute?.('IN_EDITION'),
+  };
+  const entries: { filter: StateFilter; swatch: string; value: number; sub?: typeof inEdition }[] = [
+    { filter: 'PUBLISHED', swatch: 'published', value: props.published, sub: inEdition },
     { filter: 'NOT_PUBLISHED', swatch: 'not-published', value: Math.max(0, props.total - props.published) },
   ];
   return entries.map((entry) => ({ ...entry, to: props.listRoute?.(entry.filter) }));
 });
 
 const ariaLabel = computed(() =>
-  legend.value.map((entry) => `${t(`documents.filter.${entry.filter}`)}: ${entry.value}`).join(', '),
+  legend.value
+    .flatMap((entry) => (entry.sub ? [entry, entry.sub] : [entry]))
+    .map((entry) => `${t(`documents.filter.${entry.filter}`)}: ${entry.value}`)
+    .join(', '),
 );
 </script>
 

@@ -61,6 +61,8 @@ const descriptions = computed(() =>
   (props.document.state?.attachment?.description ?? []).filter((entry) => entry.value?.trim()),
 );
 
+const publishedBy = computed(() => props.document.state?.publishedBy?.trim());
+
 const items = computed(() => [
   {
     label: t('files.size'),
@@ -74,7 +76,9 @@ const items = computed(() => [
   {
     label: t('publish.publication'),
     value: isPublished(props.document)
-      ? `${getDateLabel(props.document.state?.publicationDate)} [${props.document.state?.publishedBy ?? ''}]`
+      ? [getDateLabel(props.document.state?.publicationDate), publishedBy.value && `[${publishedBy.value}]`]
+          .filter(Boolean)
+          .join(' ')
       : t('publish.not_published'),
   },
   ...(file.value ? [{ label: t('files.type'), value: props.document.state?.attachment?.type || '-' }] : []),

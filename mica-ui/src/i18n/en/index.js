@@ -927,6 +927,7 @@ export default {
       documents: 'Documents',
       published: 'Published',
       up_to_date: 'Published, up to date',
+      of_which_draft_ahead: 'of which {n} with a draft ahead',
       under_review: 'Under review',
       to_delete: 'To delete',
       indexed: 'Index complete',

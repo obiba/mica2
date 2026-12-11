@@ -70,7 +70,7 @@ describe('MetricsTypeCard', () => {
     const links = mountCard(STUDY).findAll('a.legend-link');
     expect(links.map((link) => link.text())).toEqual([
       'Published 198',
-      'Published, draft ahead 6',
+      'of which 6 with a draft ahead',
       'Not published 14',
     ]);
     expect(links.map((link) => link.attributes('href'))).toEqual([

@@ -29,7 +29,7 @@
           </q-btn-dropdown>
           <q-btn-dropdown flat no-caps :label="username">
             <q-list>
-              <q-item clickable v-close-popup @click="onProfile" v-if="authStore.isAuthenticated">
+              <q-item clickable v-close-popup :href="profileUrl" target="_blank" v-if="authStore.isAuthenticated">
                 <q-item-section>
                   <q-item-label>{{ t('my_profile') }}</q-item-label>
                 </q-item-section>
@@ -127,6 +127,21 @@ onMounted(() => {
 
 const username = computed(() => authStore.session?.username || '?');
 
+// the tab title: "<document id> · <page> · <site name>"; a settings page is titled by its entry of the settings page
+watchEffect(() => {
+  const route = router.currentRoute.value;
+  const settings = /^\/settings\/([^/]+)/.exec(route.path)?.[1];
+  const title = settings ? `settings.${settings.replace(/-/g, '_')}` : (route.meta.title as string | undefined);
+  document.title = [
+    route.meta.documentType && !settings ? route.params.id : undefined,
+    title && t(title),
+    settings && t('settings.title'),
+    systemStore.configurationPublic?.name || 'Mica',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+});
+
 function toggleLeftDrawer() {
   leftDrawerOpen.value = !leftDrawerOpen.value;
 }
@@ -136,9 +151,8 @@ function onLocaleSelection(localeOpt: { label: string; value: string }) {
   Cookies.set('locale', localeOpt.value);
 }
 
-function onProfile() {
-  window.location.href = toPortalUrl('/profile');
-}
+// the profile page of the portal, in a new tab not to leave the admin, in the admin language
+const profileUrl = computed(() => toPortalUrl(`/profile?language=${locale.value}`));
 
 function onSignout() {
   window.location.href = toPortalUrl('/signout');

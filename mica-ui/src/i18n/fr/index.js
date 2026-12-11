@@ -928,6 +928,7 @@ export default {
       documents: 'Documents',
       published: 'Publiés',
       up_to_date: 'Publiés, à jour',
+      of_which_draft_ahead: 'dont {n} avec un brouillon en avance',
       under_review: 'En révision',
       to_delete: 'À supprimer',
       indexed: 'Index complet',

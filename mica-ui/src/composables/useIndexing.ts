@@ -1,5 +1,6 @@
 import { api } from 'src/boot/api';
 import type { MicaConfigDto } from 'src/models/Mica';
+import { entityConfig } from 'src/utils/entityConfigs';
 import { notifyError } from 'src/utils/notify';
 
 export type IndexKey =
@@ -30,8 +31,13 @@ export const ALL_INDICES_PATH = '/config/_index';
 export const ALL_INDICES_WARNING = 'config.indexing.annotations_warning';
 
 export const INDICES: readonly IndexInfo[] = [
-  { key: 'networks', path: '/draft/networks/_index', icon: 'hub', isEnabled: (c) => c.isNetworkEnabled === true },
-  { key: 'studies', path: '/draft/studies/_index', icon: 'science', isEnabled: () => true },
+  {
+    key: 'networks',
+    path: '/draft/networks/_index',
+    icon: entityConfig('network').icon,
+    isEnabled: (c) => c.isNetworkEnabled === true,
+  },
+  { key: 'studies', path: '/draft/studies/_index', icon: entityConfig('individual-study').icon, isEnabled: () => true },
   {
     key: 'datasets',
     path: '/draft/datasets/_index',
@@ -42,20 +48,25 @@ export const INDICES: readonly IndexInfo[] = [
   {
     key: 'collectedDatasets',
     path: '/draft/collected-datasets/_index',
-    icon: 'table_chart',
+    icon: entityConfig('collected-dataset').icon,
     isEnabled: (c) => c.isCollectedDatasetEnabled === true,
     warning: 'config.indexing.annotations_warning_study',
   },
   {
     key: 'harmonizedDatasets',
     path: '/draft/harmonized-datasets/_index',
-    icon: 'join_inner',
+    icon: entityConfig('harmonized-dataset').icon,
     isEnabled: (c) => c.isHarmonizedDatasetEnabled === true,
     warning: 'config.indexing.annotations_warning_initiative',
   },
   { key: 'persons', path: '/draft/persons/_index', icon: 'people', isEnabled: () => true },
   { key: 'files', path: '/draft/files/_index', icon: 'folder', isEnabled: () => true },
-  { key: 'projects', path: '/draft/projects/_index', icon: 'work', isEnabled: (c) => c.isProjectEnabled === true },
+  {
+    key: 'projects',
+    path: '/draft/projects/_index',
+    icon: entityConfig('project').icon,
+    isEnabled: (c) => c.isProjectEnabled === true,
+  },
   { key: 'taxonomies', path: '/taxonomies/_index', icon: 'account_tree', isEnabled: () => true },
 ];
 
