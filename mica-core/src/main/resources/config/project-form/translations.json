@@ -8,7 +8,8 @@
     "research-project.default.status.end-help": "Expected or effective end date of the project.",
     "label.1.text": "Timeline<p class='help-block text-body2'>Specify the timeline of the project.</p>",
     "label.2.text": "Contact Details<p class='help-block text-body2'>Specify the Principal Investigator's contact information.</p>",
-    "research-project.default.status.date-error": "Not a valid date."
+    "research-project.default.status.date-error": "Not a valid date.",
+    "research-project.default.status.end-before-start": "End date must be the same as or after the start date."
   },
   "fr": {
     "research-project.default.contact.name": "Nom",
@@ -19,6 +20,7 @@
     "research-project.default.status.end-help": "Date de fin attendue ou effective du projet.",
     "label.1.text": "Calendrier<p class='help-block text-body2'>Spécifier le calendrier du projet.</p>",
     "label.2.text": "Détails du contact<p class='help-block text-body2'>Spécifier les coordonnées du chercheur principal.</p>",
-    "research-project.default.status.date-error": "Date non valide."
+    "research-project.default.status.date-error": "Date non valide.",
+    "research-project.default.status.end-before-start": "La date de fin doit être identique ou postérieure à la date de début."
   }
 }

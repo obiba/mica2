@@ -6,6 +6,8 @@ import { i18n } from 'src/boot/i18n';
 import networkForm from '../../../test/fixtures/network-form.json';
 import dceSchema from '../../../../mica-core/src/main/resources/config/data-collection-event-form/schema-mandatory.json';
 import dceDefinition from '../../../../mica-core/src/main/resources/config/data-collection-event-form/definition-mandatory.json';
+import projectSchema from '../../../../mica-core/src/main/resources/config/project-form/schema.json';
+import projectUischema from '../../../../mica-core/src/main/resources/config/project-form/uischema.json';
 import dceUischema from '../../../../mica-core/src/main/resources/config/data-collection-event-form/uischema-mandatory.json';
 import EntityJsonForm from './EntityJsonForm.vue';
 
@@ -107,6 +109,24 @@ describe('EntityJsonForm', () => {
     await flushPromises();
     expect(await valid({ _startYear: 2019, _endYear: 2021 })).toBe(true);
     expect(await valid({ _startYear: 2021, _endYear: 2019 })).toBe(false);
+  });
+
+  it('refuses a project end date before its start date, with its own message', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      data: { type: 'Project', schema: JSON.stringify(projectSchema), definition: JSON.stringify(projectUischema) },
+    });
+    const wrapper = mount(EntityJsonForm, {
+      props: { formPath: '/config/project/form', modelValue: { name: 'P', startDate: '2026-12-31', endDate: '2026-12-01' } },
+      global: { plugins: [Quasar, i18n] },
+    });
+    await flushPromises();
+    const form = wrapper.vm as unknown as { validate: () => boolean; errors: { message: string }[] };
+    expect(form.validate()).toBe(false);
+    // the t() tokens are resolved by the server: here the keys are left as they are
+    expect(form.errors.map((error) => error.message)).toEqual(['research-project.default.status.end-before-start']);
+    await wrapper.setProps({ modelValue: { name: 'P', startDate: '2026-12-01', endDate: '2026-12-31' } });
+    await flushPromises();
+    expect(form.validate()).toBe(true);
   });
 
   it('opens the links to other sites in a new tab, not in place of the form', async () => {

@@ -29,7 +29,9 @@
                   "hint": "t(research-project.default.status.start-help)",
                   "options": {
                     "dense": true,
-                    "validationMessage": "t(research-project.default.status.date-error)",
+                    "validationMessage": {
+                      "dateInvalid": "t(research-project.default.status.date-error)"
+                    },
                     "dateOptions": {
                       "dateFormat": "yyyy-MM-dd"
                     }
@@ -49,7 +51,10 @@
                   "hint": "t(research-project.default.status.end-help)",
                   "options": {
                     "dense": true,
-                    "validationMessage": "t(research-project.default.status.date-error)",
+                    "validationMessage": {
+                      "dateInvalid": "t(research-project.default.status.date-error)",
+                      "dateMin": "t(research-project.default.status.end-before-start)"
+                    },
                     "dateOptions": {
                       "dateFormat": "yyyy-MM-dd"
                     }

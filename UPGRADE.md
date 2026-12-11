@@ -165,6 +165,15 @@ it in an existing study form, add to its translations, in each language (Setting
 Individual study form, Translations or Source tab):
 `"website.error.pattern": "Must start with http:// or https://"`.
 
+**Project end date.** The project form refuses an end date before the start date (the
+`"min": "startDate"` rule of `endDate`), but said "Not a valid date.". The default form now
+says "End date must be the same as or after the start date.". In an existing project
+form, set the `validationMessage` of the `endDate` control to
+`{ "dateInvalid": "t(research-project.default.status.date-error)", "dateMin": "t(research-project.default.status.end-before-start)" }`
+and add the `research-project.default.status.end-before-start` translation in each
+language. A form without the `min` rule accepts any end date: add it to the `endDate`
+control as `"rules": { "min": "startDate" }`.
+
 **Study import.** Importing studies from another Mica server (`/ws/draft/studies/import/*`)
 now requires the `mica-administrator`, `mica-reviewer` or `mica-editor` role, the
 same users the previous administration application showed the import button to.
