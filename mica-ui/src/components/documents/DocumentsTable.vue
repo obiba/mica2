@@ -125,6 +125,8 @@ function setStatusFilter(filter: StateFilter | undefined) {
   const query = { ...route.query };
   if (filter) query.status = filter;
   else delete query.status;
+  // a new filter opens on the first page
+  delete query.page;
   router.replace({ query });
 }
 
@@ -135,6 +137,8 @@ function setSearchText(text: string | number | null) {
   const query = { ...route.query };
   if (text) query.q = String(text);
   else delete query.q;
+  // a new search text opens on the first page
+  delete query.page;
   router.replace({ query });
 }
 
@@ -224,7 +228,7 @@ function routePagination(): Pagination {
   return pagination;
 }
 
-/** keeps the pagination in the route queries, the default values left out */
+/** puts the pagination in the route queries, the default values left out: the list follows the route */
 function setRoutePagination({ page, rowsPerPage, sortBy, descending }: Pagination) {
   const query = { ...route.query };
   const values = {
@@ -263,8 +267,6 @@ let lastRequest = 0;
 /** loads the page, a page past the end (fewer documents than before) is replaced by the last page */
 async function request(next: Pagination) {
   const current = ++lastRequest;
-  // the list may have been left when the response comes
-  const path = route.path;
   const { page = 1, rowsPerPage = ROWS_PER_PAGE[0]!, sortBy, descending } = next;
   loading.value = true;
   try {
@@ -287,7 +289,6 @@ async function request(next: Pagination) {
     degraded.value = result.degraded;
     // the database lists by id whatever the sort asked
     pagination.value = { ...next, rowsNumber: result.total, ...(result.degraded ? { sortBy: 'id' } : {}) };
-    if (route.path === path) setRoutePagination(pagination.value);
   } catch (error) {
     if (current === lastRequest) notifyError(error);
   } finally {
@@ -295,10 +296,10 @@ async function request(next: Pagination) {
   }
 }
 
-/** a page, a sort or a page size asked by the table: a new sort keeps the current page */
+/** a page, a sort or a page size asked by the table, through the route: a new sort keeps the current page */
 function onRequest({ pagination: next }: { pagination: Pagination }) {
   const sorted = next.sortBy !== pagination.value.sortBy || next.descending !== pagination.value.descending;
-  void request(sorted ? { ...next, page: pagination.value.page ?? 1 } : next);
+  setRoutePagination(sorted ? { ...next, page: pagination.value.page ?? 1 } : next);
 }
 
 /** reloads the current page */
@@ -306,15 +307,18 @@ function load() {
   return request(pagination.value);
 }
 
-// a new type opens on the page of the route queries (Back), else its first page in the order of the ids, a new filter or search text on the first page, a new
-// search field (with a text) or language on the current page
+// the list follows the route: a new type opens on the page of the route queries (Back), else on its first page in the
+// order of the ids; a new filter or search text opens on the first page (no `page` query), a new search field, language,
+// page, page size or sort on the page of the route queries
 watch(
   () => ({
     type: props.target.type,
+    path: route.path,
     status: statusFilter.value,
     text: searchText.value,
     query: documentsQuery(),
     language: sortLanguage.value,
+    pagination: JSON.stringify(routePagination()),
   }),
   (now, before) => {
     if (!before || now.type !== before.type) {
@@ -323,11 +327,10 @@ watch(
       // the controls of the previous type are not kept, should the request fail or the user page before it answers
       pagination.value = routePagination();
       void request(pagination.value);
-    } else if (now.status !== before.status || now.text !== before.text) {
-      void request({ ...pagination.value, page: 1 });
-    } else if (now.query !== before.query || now.language !== before.language) {
-      void load();
+    } else if (now.path === before.path && JSON.stringify(now) !== JSON.stringify(before)) {
+      void request(routePagination());
     }
+    // else the list is being left, or nothing the list depends on changed (a search field without a text)
   },
   { immediate: true },
 );
