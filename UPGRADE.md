@@ -173,6 +173,14 @@ and add the `research-project.default.status.end-before-start` translation in ea
 language. A form without the `min` rule accepts any end date: add it to the `endDate`
 control as `"rules": { "min": "startDate" }`.
 
+**Project form section titles.** The first section of the default project form is now
+titled "Timeline" ("Calendrier" in French) instead of "Status" ("Statut"), and the French
+contact details help text no longer has a space before its final period. An existing
+project form keeps its texts: in its Translations tab, set `label.1.text` to
+`Timeline<p class='help-block text-body2'>Specify the timeline of the project.</p>`
+(French: `Calendrier<p class='help-block text-body2'>Spécifier le calendrier du projet.</p>`)
+and remove the space in "chercheur principal ." of the French `label.2.text`.
+
 **Study import.** Importing studies from another Mica server (`/ws/draft/studies/import/*`)
 now requires the `mica-administrator`, `mica-reviewer` or `mica-editor` role, the
 same users the previous administration application showed the import button to.
