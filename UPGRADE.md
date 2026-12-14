@@ -92,6 +92,13 @@ templates:
 - List names are stored HTML-encoded: print them with `listName(set)` (from
   `libs/list.ftl`) or `htmlDecode(set.name)`, otherwise `&` shows as `&amp;`.
 - `esc(...)` now returns the value unchanged and can be removed.
+- Mica no longer serves `/bower_components`. A custom data access form page
+  (`data-access-*form.ftl`, `libs/data-access-form-head.ftl`,
+  `libs/data-access-form-scripts.ftl`) still loads the previous form library and no
+  longer displays the form: copy these files from the 8.0.0 version
+  (`/usr/share/mica2/webapp/WEB-INF/classes/_templates`, or `webapp/WEB-INF/classes/_templates`
+  in a ZIP install) and apply your changes again. In a custom `study.ftl` or `libs/study-scripts.ftl`, load the timeline
+  libraries from `${assetsPath}/libs/node_modules/...` as in the 8.0.0 version.
 
 After the upgrade, open each customised page: an error in a template only leaves part
 of the page blank, and is written to `mica.log` in the logs folder (see Mica folders) as
