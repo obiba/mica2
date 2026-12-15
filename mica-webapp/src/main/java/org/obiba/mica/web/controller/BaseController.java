@@ -49,7 +49,8 @@ public class BaseController {
 
   @ExceptionHandler({UnauthorizedException.class, ForbiddenException.class})
   public ModelAndView unauthorizedError(HttpServletRequest request, Exception ex) {
-    return makeErrorModelAndView(request, "403", ex.getMessage());
+    // the exception message is an internal permission string, not for users: show the translated text
+    return makeErrorModelAndView(request, "403", "http-403");
   }
 
   @ExceptionHandler({IllegalArgumentException.class, BadRequestException.class})
