@@ -1233,8 +1233,9 @@ class UserService {
    *
    * @param formId
    * @param onFailure
+   * @param onSuccess optional, called once the request is sent; without it, redirects to the home page
    */
-  static forgotPassword(formId, onFailure) {
+  static forgotPassword(formId, onFailure, onSuccess) {
     $(formId).submit(function (e) {
       e.preventDefault(); // avoid to execute the actual submit of the form.
       let form = $(this);
@@ -1247,8 +1248,12 @@ class UserService {
 
       axios.post(MicaService.normalizeUrl(url), data)
         .then(() => {
-          //console.dir(response);
-          MicaService.redirect(MicaService.normalizeUrl('/'));
+          // custom templates calling without onSuccess keep the former redirect
+          if (onSuccess) {
+            onSuccess();
+          } else {
+            MicaService.redirect(MicaService.normalizeUrl('/'));
+          }
         })
         .catch(handle => {
           console.dir(handle);
