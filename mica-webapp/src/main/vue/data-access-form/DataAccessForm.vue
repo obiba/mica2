@@ -18,6 +18,7 @@ import type { ErrorObject } from 'ajv';
 import type { ValidationMode } from '@jsonforms/core';
 import { QJsonForm, toJsonForms } from '@obiba/quasar-ui-json-form';
 import type { AsfDiagnostic, FileUploadHooks } from '@obiba/quasar-ui-json-form';
+import { hasContent } from './model';
 
 const props = defineProps<{
   schema: Record<string, any>;
@@ -37,10 +38,11 @@ const model = ref<Record<string, any>>(props.modelValue);
 const languages = computed(() => ({ [props.lang]: t(`language.${props.lang}`) }));
 const errors = ref<ErrorObject[]>([]);
 
-// Errors are shown after the first explicit validation only (validate / submit buttons), like
-// the ASF `schemaFormValidate` broadcast: an empty request must not open with every required
+// A form already filled in opens for editing with its errors shown, so that the user sees what is
+// left to fix without clicking Validate. Otherwise errors are shown after the first explicit
+// validation only (validate / submit buttons): an empty request must not open with every required
 // field in red.
-const validationMode = ref<ValidationMode>('ValidateAndHide');
+const validationMode = ref<ValidationMode>(!props.readOnly && hasContent(props.modelValue) ? 'ValidateAndShow' : 'ValidateAndHide');
 
 // a UI schema is rendered as it is; the ASF definition of an older form revision is converted
 const converted = computed(() => {
