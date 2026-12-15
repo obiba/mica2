@@ -21,6 +21,10 @@
         <small><@message "reset-password-failed"/></small>
       </div>
 
+      <div id="alertSuccess" class="alert alert-success d-none">
+        <small><@message "reset-password-sent"/></small>
+      </div>
+
       <form id="form" method="post">
         <div class="input-group mb-3">
           <input name="username" type="text" class="form-control" placeholder="${messageAttr("sign-in-username")}">
@@ -47,12 +51,14 @@
 <#include "libs/scripts.ftl">
 
 <script>
+  $("#form").on("submit", function () {
+    $("#alertFailure").addClass("d-none");
+  });
   UserService.forgotPassword("#form", function() {
-    var alertId = "#alertFailure";
-    $(alertId).removeClass("d-none");
-    setTimeout(function() {
-      $(alertId).addClass("d-none");
-    }, 5000);
+    $("#alertFailure").removeClass("d-none");
+  }, function() {
+    $("#form").addClass("d-none");
+    $("#alertSuccess").removeClass("d-none");
   });
 </script>
 
