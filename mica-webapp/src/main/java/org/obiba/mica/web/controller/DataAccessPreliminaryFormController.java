@@ -54,7 +54,7 @@ public class DataAccessPreliminaryFormController extends BaseDataAccessControlle
       Map<String, Object> params = newParameters(id);
       String lg = getLang(locale, language);
       DataAccessPreliminary preliminary = getDataAccessPreliminary(params);
-      addDataAccessPreliminaryFormConfiguration(params, preliminary, !edit, lg);
+      addDataAccessPreliminaryFormConfiguration(params, preliminary, !isEditMode(edit, params, "preliminaryPermissions"), lg);
 
       List<String> permissions = getPermissions(params);
       if (isPermitted("/data-access-request/private-comment", "VIEW", null))

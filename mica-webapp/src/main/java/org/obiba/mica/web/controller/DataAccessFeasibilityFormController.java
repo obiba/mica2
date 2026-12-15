@@ -55,7 +55,7 @@ public class DataAccessFeasibilityFormController extends BaseDataAccessControlle
       Map<String, Object> params = newFeasibilityParameters(id);
       String lg = getLang(locale, language);
       DataAccessFeasibility feasibility = getDataAccessFeasibility(params);
-      addDataAccessFeasibilityFormConfiguration(params, feasibility, !edit, lg);
+      addDataAccessFeasibilityFormConfiguration(params, feasibility, !isEditMode(edit, params, "feasibilityPermissions"), lg);
 
       List<String> permissions = getPermissions(params);
       if (isPermitted("/data-access-request/private-comment", "VIEW", null))

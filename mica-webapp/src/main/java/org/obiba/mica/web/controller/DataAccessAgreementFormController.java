@@ -50,7 +50,7 @@ public class DataAccessAgreementFormController extends BaseDataAccessController 
       Map<String, Object> params = newAgreementParameters(id);
       String lg = getLang(locale, language);
       DataAccessAgreement agreement = getDataAccessAgreement(params);
-      addDataAccessAgreementFormConfiguration(params, agreement, !edit, lg);
+      addDataAccessAgreementFormConfiguration(params, agreement, !isEditMode(edit, params, "agreementPermissions"), lg);
 
       params.put("applicant", getUserProfileMap(agreement.getApplicant()));
 
