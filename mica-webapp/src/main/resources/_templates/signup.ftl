@@ -79,7 +79,7 @@
             <label><@message "preferred-language"/></label>
             <select class="form-select" name="locale">
               <#list authConfig.languages as language>
-                <option value="${language}"><@message language/></option>
+                <option value="${language}"<#if language == .lang> selected</#if>><@message language/></option>
               </#list>
             </select>
           </div>
@@ -118,7 +118,7 @@
       </form>
 
       <#if authConfig.reCaptchaKey?has_content>
-      <script src="https://www.google.com/recaptcha/api.js?onload=onloadCallback&render=explicit"
+      <script src="https://www.google.com/recaptcha/api.js?onload=onloadCallback&render=explicit&hl=${.lang}"
               async defer>
       </script>
       </#if>
