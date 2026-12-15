@@ -912,6 +912,8 @@ class MicaQueryExecutor {
    */
   __onHashChanged(event) {
     console.debug(`On hash changed ${event}`);
+    // Back, Forward or a link changed the query: checked results may no longer be shown
+    this._eventBus.$emit(EVENTS.CLEAR_RESULTS_SELECTIONS);
     const urlParts = MicaTreeQueryUrl.parseUrl();
     const searchParams = urlParts.searchParams || {};
     this.__prepareAndExecuteQuery(EVENTS.QUERY_TYPE_SELECTION, {
