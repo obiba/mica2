@@ -183,6 +183,19 @@ public class BaseDataAccessController extends BaseController {
   }
 
   /**
+   * Whether the form page opens in edit mode: the edit flag is not enough, the user must be allowed to edit this form.
+   *
+   * @param edit the edit flag of the page request
+   * @param params the page parameters, holding the form permissions
+   * @param permissionsKey the parameter name of the form permissions (permissions, preliminaryPermissions etc.)
+   */
+  protected boolean isEditMode(boolean edit, Map<String, Object> params, String permissionsKey) {
+    if (!edit) return false;
+    List<String> permissions = (List<String>) params.get(permissionsKey);
+    return permissions != null && permissions.contains("EDIT");
+  }
+
+  /**
    * Whether the form content has files attached, only looked up for the users who are offered their download.
    */
   protected void addHasFiles(Map<String, Object> params, SchemaFormContentAware entity) {

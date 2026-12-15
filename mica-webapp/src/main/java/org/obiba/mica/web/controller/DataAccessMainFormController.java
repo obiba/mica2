@@ -64,7 +64,7 @@ public class DataAccessMainFormController extends BaseDataAccessController {
       Map<String, Object> params = newParameters(id);
       String lg = getLang(locale, language);
       DataAccessRequest dar = getDataAccessRequest(params);
-      addDataAccessFormConfiguration(params, dar, !edit, lg);
+      addDataAccessFormConfiguration(params, dar, !isEditMode(edit, params, "permissions"), lg);
 
       DataAccessPreliminary preliminary = getDataAccessPreliminary(params);
       if (DataAccessEntityStatus.OPENED.equals(dar.getStatus()) && preliminary != null && !DataAccessEntityStatus.APPROVED.equals(preliminary.getStatus()) && dar.isLockedByPreliminary()) {

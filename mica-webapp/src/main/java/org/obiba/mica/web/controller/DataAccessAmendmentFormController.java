@@ -55,7 +55,7 @@ public class DataAccessAmendmentFormController extends BaseDataAccessController 
       Map<String, Object> params = newAmendmentParameters(id);
       String lg = getLang(locale, language);
       DataAccessAmendment amendment = getDataAccessAmendment(params);
-      addDataAccessAmendmentFormConfiguration(params, amendment, !edit, lg);
+      addDataAccessAmendmentFormConfiguration(params, amendment, !isEditMode(edit, params, "amendmentPermissions"), lg);
 
       List<String> permissions = getPermissions(params);
       if (isPermitted("/data-access-request/private-comment", "VIEW", null))
