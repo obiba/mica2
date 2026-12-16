@@ -914,7 +914,11 @@ class TableFixedHeaderUtility {
               MicaService.toastInfo(Mica.tr[type === 'variables' ? 'no-variable-added' :
                 (type === 'studies' ? 'no-study-added' : 'no-network-added')]);
             } else {
-              MicaService.toastSuccess(Mica.tr[type + '-added-to-cart'].replace('{0}', (cart.count - oldCart.count).toLocaleString(Mica.locale)));
+              const count = cart.count - oldCart.count;
+              const singular = type === 'variables' ? 'variable' : (type === 'studies' ? 'study' : 'network');
+              MicaService.toastSuccess(count === 1
+                ? Mica.tr[singular + '-added-to-cart']
+                : Mica.tr[type + '-added-to-cart'].replace('{0}', count.toLocaleString(Mica.locale)));
             }
           };
         };
@@ -938,7 +942,11 @@ class TableFixedHeaderUtility {
           if (set.count === oldSet.count) {
             MicaService.toastInfo(Mica.tr['no-variable-added-set'].replace('{{arg0}}', '"' + escapeHtml(this.normalizeSetName(set)) + '"'));
           } else {
-            MicaService.toastSuccess(Mica.tr['variables-added-to-set'].replace('{0}', (set.count - oldSet.count).toLocaleString(Mica.locale)).replace('{1}', '"' + escapeHtml(this.normalizeSetName(set)) + '"'));
+            const count = set.count - oldSet.count;
+            const name = '"' + escapeHtml(this.normalizeSetName(set)) + '"';
+            MicaService.toastSuccess(count === 1
+              ? Mica.tr['variable-added-to-set'].replace('{0}', name)
+              : Mica.tr['variables-added-to-set'].replace('{0}', count.toLocaleString(Mica.locale)).replace('{1}', name));
           }
 
           this.newVariableSetName = '';
