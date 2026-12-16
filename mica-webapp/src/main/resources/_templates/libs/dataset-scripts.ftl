@@ -23,7 +23,10 @@
       if (cart.count === oldCart.count) {
         MicaService.toastInfo("${messageJs("sets.cart.no-variable-added")}");
       } else {
-        MicaService.toastSuccess("${messageJs("variables-added-to-cart")}".replace('{0}', (cart.count - oldCart.count).toLocaleString('${.lang}')));
+        const count = cart.count - oldCart.count;
+        MicaService.toastSuccess(count === 1
+          ? "${messageJs("variable-added-to-cart")}"
+          : "${messageJs("variables-added-to-cart")}".replace('{0}', count.toLocaleString('${.lang}')));
       }
     });
   };

@@ -62,7 +62,11 @@
       if (set.count === oldSet.count) {
         MicaService.toastInfo(Mica.tr['no-variable-added-set'].replace('{{arg0}}', '"' + escapeHtml(normalizeSetName(set)) + '"'));
       } else {
-        MicaService.toastSuccess(Mica.tr['variables-added-to-set'].replace('{0}', (set.count - oldSet.count).toLocaleString(Mica.locale)).replace('{1}', '"' + escapeHtml(normalizeSetName(set)) + '"'));
+        const count = set.count - oldSet.count;
+        const name = '"' + escapeHtml(normalizeSetName(set)) + '"';
+        MicaService.toastSuccess(count === 1
+          ? Mica.tr['variable-added-to-set'].replace('{0}', name)
+          : Mica.tr['variables-added-to-set'].replace('{0}', count.toLocaleString(Mica.locale)).replace('{1}', name));
       }
       VariablesSetService.showSetsCount($('#list-count'), sets => {
         $('#add-set-divider').show();

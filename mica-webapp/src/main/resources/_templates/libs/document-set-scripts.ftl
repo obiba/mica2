@@ -68,6 +68,7 @@
     "no-variable-added": "${messageJs("sets.cart.no-variable-added")}",
     "variables-added-to-cart": "${messageJs("variables-added-to-cart")}",
     "no-variable-added-set": "${messageJs("sets.set.no-variable-added")}",
+    "variable-added-to-set": "${messageJs("variable-added-to-set")}",
     "variables-added-to-set": "${messageJs("variables-added-to-set")}",
     "no-study-added": "${messageJs("sets.cart.no-study-added")}",
     "studies-added-to-cart": "${messageJs("studies-added-to-cart")}",
@@ -146,7 +147,10 @@
       if (cart.count === oldCart.count) {
         MicaService.toastInfo("${messageJs("sets.cart.no-variable-added")}");
       } else {
-        MicaService.toastSuccess("${messageJs("variables-added-to-cart")}".replace('{0}', (cart.count - oldCart.count).toLocaleString('${.lang}')));
+        const count = cart.count - oldCart.count;
+        MicaService.toastSuccess(count === 1
+          ? "${messageJs("variable-added-to-cart")}"
+          : "${messageJs("variables-added-to-cart")}".replace('{0}', count.toLocaleString('${.lang}')));
       }
     });
   };
