@@ -57,7 +57,7 @@
     "jsdom": "^26.1.0",
     "postcss-prefix-selector": "^2.2.1",
     "sass": "^1.93.2",
-    "vite": "^6.4.5",
+    "vite": "^6.4.6",
     "vitest": "^5.0.5"
   },
   "engines": {
