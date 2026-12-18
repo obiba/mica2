@@ -5,18 +5,40 @@ one installed and the one being deployed.
 
 ## 8.0.0
 
+Actions, in order. Steps 1 to 4 are required when they apply to your installation.
+
+1. Before upgrading: back up, then update the custom templates (now HTML-escaped
+   automatically).
+2. After the first start: copy the search plugin settings into the plugin installed
+   by Mica, then rebuild the indices.
+3. Open, save and publish the five data access forms in the new form builder.
+4. Enter again the custom translations of the administration, and add the new
+   message keys to any language other than English and French.
+5. Optional: add the new checks and messages of the default forms to existing forms.
+
+Also check the changes to the study import and to the external editors' files, under
+*After upgrading*.
+
 ### Before upgrading
 
-**Mica folders.** The commands below use `MICA_HOME`, the Mica home folder. It is only
-set for the Mica service, not in your shell: set it first.
+#### Mica folders
+
+The commands below use `MICA_HOME`, the Mica home folder. It is only set for the Mica
+service, not in your shell: set it first.
 
 - Debian/RPM packages: `export MICA_HOME=/var/lib/mica2`. Its `conf` folder is a link to
-  `/etc/mica2`, and the logs are in `/var/log/mica2`.
+  `/etc/mica2`, and the logs are in `/var/log/mica2`. The distribution is in
+  `/usr/share/mica2`.
 - ZIP install: the folder `MICA_HOME` was set to when starting Mica; the logs are in
-  `$MICA_HOME/logs`.
+  `$MICA_HOME/logs`. The distribution is the install folder: replace `/usr/share/mica2`
+  with it in the commands below.
+- Docker image: `MICA_HOME` is `/srv` in the container, and the distribution is in
+  `/usr/share/mica2`.
 
-**Back up.** Needed to roll back (see below). Stop Mica, then back up the database and
-the configuration folder, which holds the custom templates:
+#### Back up
+
+Needed to roll back (see *Rolling back*). Stop Mica, then back up the database and the
+configuration folder, which holds the custom templates:
 
 ```sh
 mongodump --db mica --out mica-backup
@@ -28,120 +50,213 @@ With Docker Compose, back up the database with
 copy the folder mounted as `$MICA_HOME`. Add the connection options (e.g. `--uri`) if
 MongoDB requires them.
 
-**Try it first.** If you can, upgrade a staging copy first (same database dump and
-configuration folder). Otherwise, check the portal pages and the administration right
-after the upgrade, before users add data: rolling back is then simplest.
+If you can, upgrade a staging copy first (same database dump and configuration folder).
+Otherwise, check the portal pages and the administration right after the upgrade,
+before users add data: rolling back is then simplest.
 
-**Update the custom templates.** Templates are now HTML-escaped automatically: every
-`${...}` is escaped when printed. Every template in `$MICA_HOME/conf/templates`
-(overrides of bundled templates and custom pages) must be updated. The changes are
-mostly mechanical, and the `check-templates.sh` script lists the lines to change:
+#### Update the custom templates
+
+Templates are now HTML-escaped automatically: every `${...}` is escaped when printed.
+Every template in `$MICA_HOME/conf/templates` (overrides of bundled templates and
+custom pages) must be updated. Without a `conf/templates` folder there are no custom
+templates: skip this step. Templates updated for 8.0.0 do not work with 7.x.
+
+The 7.x install does not have the 8.0.0 files used below, and the Debian package starts
+Mica as soon as it is installed: get them before installing 8.0.0.
+
+- The 8.0.0 bundled templates, to compare with or copy from, are in
+  [mica-webapp/src/main/resources/_templates](https://github.com/obiba/mica2/tree/8.0.0/mica-webapp/src/main/resources/_templates),
+  or in `webapp/WEB-INF/classes/_templates` of the 8.0.0 package, without installing
+  it: `dpkg-deb -x mica2_8.0.0*.deb mica8` or
+  `rpm2cpio mica2-8.0.0*.rpm | cpio -idm` (under `usr/share/mica2`), or the
+  distribution ZIP once unzipped.
+- The check script is
+  [mica-dist/src/main/tools/check-templates.sh](https://github.com/obiba/mica2/blob/8.0.0/mica-dist/src/main/tools/check-templates.sh),
+  also in `tools` of the 8.0.0 package. It needs no other file.
+
+**Run the check script.** It lists the lines to change, as errors and warnings:
 
 ```sh
-bash /usr/share/mica2/tools/check-templates.sh $MICA_HOME/conf/templates
+curl -fsSLO https://raw.githubusercontent.com/obiba/mica2/8.0.0/mica-dist/src/main/tools/check-templates.sh
+bash check-templates.sh $MICA_HOME/conf/templates
 ```
 
-With Docker Compose, run it in the container (single quotes: `MICA_HOME` is the one of
-the container, `/srv`):
+With Docker Compose, set the 8.0.0 image tag in `docker-compose.yml` and run the script
+in a one-off container of the new image, while Mica is stopped (single quotes:
+`MICA_HOME` is the one of the container):
 
 ```sh
-docker compose exec mica bash -c 'bash /usr/share/mica2/tools/check-templates.sh "$MICA_HOME/conf/templates"'
+docker compose run --rm --no-deps --entrypoint bash mica -c 'bash /usr/share/mica2/tools/check-templates.sh "$MICA_HOME/conf/templates"'
 ```
 
-Without a `conf/templates` folder there are no custom templates and nothing to update;
-the script then reports `not a directory`.
+The bundled templates are then in `/usr/share/mica2/webapp/WEB-INF/classes/_templates`
+of that image (e.g. `docker compose run --rm --no-deps --entrypoint bash mica` to
+browse them).
 
-It is in the `tools` folder of the distribution (`tools` in the install folder of a ZIP
-install). Run it again until it reports no error, then review the warnings. It reads
-each line on its own and misses these cases, check them by hand: a value written over
-several lines, a value made raw in an assignment (`<#assign t = x?no_esc>`), and a
-value of an included file printed inside a Vue application mounted in another file
-(e.g. a custom `libs/navbar-menus-right.ftl`, included in the search page). In the
-templates:
+It reports `not a directory` when there is no `conf/templates` folder. Fix the lines,
+run it again until it reports no error, then review the warnings. The changes are
+mostly mechanical:
 
-- Remove every `?html`: it is now an error and the page is not displayed.
-- Put each `<script>` block that prints values inside `<#outputformat "plainText">` ...
-  `</#outputformat>`. Without it, JSON values such as `configJson` break the page
-  scripts, and quotes show as `&#39;` or `&quot;`. In these blocks, print text values
-  with `?js_string`, including `localize(...)`, which no longer escapes quotes: a quote
-  in a value would break the script.
-- Print Markdown inside a `<template>` with `templateSafe(...)`, otherwise it shows
-  escaped. Print other trusted HTML with `?no_esc`. Translations printed with
-  `<@message>` need nothing more. In a custom `libs/head.ftl`, print the translation
-  with `?no_esc` in the `message` macro (`${text?no_esc}`), or copy the macro from the
-  8.0.0 version; the same for `getMessage(...)` printed directly. Otherwise
-  translations holding HTML (links, bold) show their tags. In a custom `error.ftl`,
-  copy the status and message lines from the 8.0.0 version: Mica no longer
-  HTML-encodes `status` and `msg`, they can come from the request and must not be
-  printed with `?no_esc` (nor `getMessage(msg, msg)?no_esc`).
-- `<@message>` prints the translation as is: in a script or an attribute, a quote in it
-  (`L'invitation`) breaks the script or the tag. Print a translation in a script, in a
-  script attribute (`onclick`, a Vue `:title`) or in a Vue `{{ ... }}` with
-  `${messageJs("code")}`, and in another attribute (`title`, `placeholder`) with
-  `${messageAttr("code")}`. A custom `libs/head.ftl` must define these two functions:
-  copy them from the 8.0.0 version.
-- Mica no longer HTML-encodes user names (`fullName`) and profile attributes, the
-  request titles of the data access list page, and the URL parameters of custom pages
-  (`query`): the template escapes them like any other value. Remove `?no_esc` on them,
-  and print them with `?js_string` in a script; otherwise they can inject HTML or
-  JavaScript.
-- Inside an element where a Vue application is mounted (e.g. `query-vue-container` of
-  the list and cart pages, `search-application`), print values in an element with
-  `v-pre`: `<span v-pre>${listName(set)}</span>`. Vue compiles that HTML, and escaping
-  does not stop a `{{ ... }}` typed in a value (e.g. a list name) from running.
-- List names are stored HTML-encoded: print them with `listName(set)` (from
+- **`?html`**: remove it. It is now an error and the page is not displayed.
+- **`esc(...)`**: now returns the value unchanged; remove it.
+- **Scripts.** Put each `<script>` block that prints values inside
+  `<#outputformat "plainText">` ... `</#outputformat>`. Without it, JSON values such as
+  `configJson` break the page scripts, and quotes show as `&#39;` or `&quot;`. In these
+  blocks, print text values with `?js_string`, including `localize(...)`, which no
+  longer escapes quotes: a quote in a value would break the script.
+- **Trusted HTML.** Print Markdown inside a `<template>` with `templateSafe(...)`,
+  otherwise it shows escaped. Print other trusted HTML with `?no_esc`.
+- **Translations.** `<@message>` needs nothing more in the page body. It prints the
+  translation as is, so in a script or an attribute a quote in it (`L'invitation`)
+  breaks the script or the tag. Print a translation:
+  - in a script, a script attribute (`onclick`, a Vue `:title`) or a Vue `{{ ... }}`
+    with `${messageJs("code")}`;
+  - in another attribute (`title`, `placeholder`) with `${messageAttr("code")}`.
+- **`libs/head.ftl`** (custom copy): copy the `message` macro and the `messageJs` and
+  `messageAttr` functions from the 8.0.0 version. The macro must print the translation
+  with `${text?no_esc}`; the same for `getMessage(...)` printed directly. Otherwise
+  translations holding HTML (links, bold) show their tags.
+- **`error.ftl`** (custom copy): copy the status and message lines from the 8.0.0
+  version. `status` and `msg` can come from the request and are no longer HTML-encoded
+  by Mica: never print them with `?no_esc` (nor `getMessage(msg, msg)?no_esc`).
+- **Values Mica no longer HTML-encodes**: user names (`fullName`) and profile
+  attributes, the request titles of the data access list page, and the URL parameters
+  of custom pages (`query`). Remove `?no_esc` on them, and print them with
+  `?js_string` in a script; otherwise they can inject HTML or JavaScript.
+- **List names** are stored HTML-encoded: print them with `listName(set)` (from
   `libs/list.ftl`) or `htmlDecode(set.name)`, otherwise `&` shows as `&amp;`.
-- `esc(...)` now returns the value unchanged and can be removed.
-- Mica no longer serves `/bower_components`. A custom data access form page
-  (`data-access-*form.ftl`, `libs/data-access-form-head.ftl`,
-  `libs/data-access-form-scripts.ftl`) still loads the previous form library and no
-  longer displays the form: copy these files from the 8.0.0 version
-  (`/usr/share/mica2/webapp/WEB-INF/classes/_templates`, or `webapp/WEB-INF/classes/_templates`
-  in a ZIP install) and apply your changes again. In a custom `study.ftl` or `libs/study-scripts.ftl`, load the timeline
-  libraries from `${assetsPath}/libs/node_modules/...` as in the 8.0.0 version.
+- **Vue applications.** Inside an element where a Vue application is mounted (e.g.
+  `query-vue-container` of the list and cart pages, `search-application`), print
+  values in an element with `v-pre`: `<span v-pre>${listName(set)}</span>`. Vue
+  compiles that HTML, and escaping does not stop a `{{ ... }}` typed in a value (e.g. a
+  list name) from running.
 
-After the upgrade, open each customised page: an error in a template only leaves part
-of the page blank, and is written to `mica.log` in the logs folder (see Mica folders) as
-`Error executing FreeMarker template`. Templates updated for 8.0.0 do not work with
-7.x.
+**Check by hand what the script misses.** It reads each line on its own and misses:
+
+- a value written over several lines;
+- a value made raw in an assignment (`<#assign t = x?no_esc>`);
+- a value of an included file printed inside a Vue application mounted in another file
+  (e.g. a custom `libs/navbar-menus-right.ftl`, included in the search page).
+
+**Pages that loaded `/bower_components`.** Mica no longer serves it.
+
+- A custom data access form page (`data-access-*form.ftl`,
+  `libs/data-access-form-head.ftl`, `libs/data-access-form-scripts.ftl`) still loads
+  the previous form library and no longer displays the form: copy these files from the
+  8.0.0 version and apply your changes again.
+- A custom `study.ftl` or `libs/study-scripts.ftl`: load the timeline libraries from
+  `${assetsPath}/libs/node_modules/...` as in the 8.0.0 version.
 
 ### Upgrade
 
-Install the new version and restart as usual. No database migration runs at startup.
+Install the new version and start Mica as usual. No database migration runs at
+startup.
 
 ### After upgrading
 
-**Data access forms.** The five data access forms (application, preliminary,
-feasibility, amendment, end user agreement) are now edited with the form builder of
-the new administration application (Settings › Data access), as JSON Forms, with
-their texts stored with the form. Open each form there: a form still in the
-angular-schema-form dialect is converted on load; save it, then publish it, so that
-the portal renders the JSON Forms version. Until a form is published again, the
-portal keeps rendering its current published revision, and a request submitted with
-an older revision keeps being displayed and exported with that revision. No data
-changes: the request contents have the same schema in both dialects. Save the forms
-once the upgrade is checked: from then on, rolling back requires restoring the
-database.
+#### Check the customised pages
 
-**Custom translations of the administration.** The administration application has
-its own texts, with new keys: the Mica 7 overrides of admin labels (for example
+Open each customised page. An error in a template only leaves part of the page blank,
+and is written to `mica.log` in the logs folder (see *Mica folders*) as
+`Error executing FreeMarker template`.
+
+#### Search plugin settings
+
+With the Elasticsearch search plugin (`mica-search-es8`), Mica installs the newest
+compatible version (2.1.0 or later) by itself at startup, in a new folder of
+`$MICA_HOME/plugins`, with the default settings. Copy the settings of the previous
+version into it: `site.properties` (for example, the default `localhost:9200` does not
+reach a container stack that needs `es8:9200` and its cluster name) and
+`elasticsearch.yml` if it was customised. Then restart Mica and rebuild the indices
+(Settings › Indexing › Rebuild all indices).
+
+This version sorts names and acronyms of networks, studies and datasets, and variable
+names, ignoring case and accents. Until the rebuild, sorting stays case-sensitive. To
+keep the case-sensitive order, set `sort.caseInsensitive=false` in the plugin's
+`site.properties` and restart; no rebuild is needed.
+
+#### Data access forms
+
+The five data access forms (application, preliminary, feasibility, amendment, end user
+agreement) are now edited as JSON Forms, with the form builder of the new
+administration application (Settings › Data access), and their texts are stored with
+the form. Open each form there: a form still in the angular-schema-form dialect is
+converted on load. Save it, then publish it, so that the portal renders the JSON Forms
+version.
+
+Until a form is published again, the portal keeps rendering its current published
+revision, and a request submitted with an older revision keeps being displayed and
+exported with that revision. No data changes: the request contents have the same
+schema in both dialects.
+
+Save the forms once the upgrade is checked: from then on, rolling back requires
+restoring the database.
+
+#### Translations
+
+**Administration texts.** The administration application has its own texts, with new
+keys: the Mica 7 overrides of admin labels (for example
 `dataset.harmonized-tables.title`) no longer apply and must be entered again. In
-Settings › Translations, add the key of the admin text prefixed with `admin.`, for
-example `admin.dataset.harmonized_tables` for the "Study-specific tables" title of a
-harmonization protocol, and set its value in each language. The prefix keeps the
-admin texts apart from the public site ones, which keep their keys. To find a key,
-search its English text in
+Settings › Translations, add the key of the admin text prefixed with `admin.`, and set
+its value in each language. For example, `admin.dataset.harmonized_tables` is the
+"Study-specific tables" title of a harmonization protocol. The prefix keeps the admin
+texts apart from the public site ones, which keep their keys. To find a key, search
+its English text in
 [mica-ui/src/i18n/en/index.js](https://github.com/obiba/mica2/blob/master/mica-ui/src/i18n/en/index.js)
 (the French texts are in `fr/index.js`): the key is the path to it, joined with dots.
 
-**Numeric fields of the forms.** The default forms now check their numeric fields: study
-and initiative start and end years between 1900 and 2500, end year not before start
-year; numbers of participants and sample sizes whole and not negative; population ages
-not negative, maximum age not below minimum age; harmonization protocol participants not
-negative. A form is copied to the database the first time it is used, so only new
-installations get these checks. To add them to an existing form (default or
-customized), open it in the form builder (Settings, then the document type), and in the
-Source tab:
+**New messages of the public site**, bundled in English and French. Add them to any
+other language you provide: `reset-password-sent`, `form-save-conflict`,
+`confirm-review-title`, `confirm-review-text`, `confirm-reopen-text`,
+`confirm-feasibility-reopen-text`, `confirm-preliminary-review-text`,
+`confirm-preliminary-reopen-text`, `confirm-amendment-review-text`,
+`confirm-amendment-reopen-text`, `empty-file`, `add-action` and `field-required`.
+
+**New form texts**, bundled in English and French (`en.json`, `fr.json`) and used by
+every form, existing ones included. Add them to any other language you provide,
+otherwise they show in English: `global.messages.error.end-year-before-start-year`,
+`global.messages.error.end-date-before-start-date`, `email.error.pattern`,
+`emailAlt.error.pattern`, `repEmail.error.pattern`, `piEmail.error.pattern`,
+`staff.email.error.pattern`, `students.email.error.pattern` and
+`projectWebsite.error.pattern`.
+
+#### Study import
+
+Importing studies from another Mica server (`/ws/draft/studies/import/*`) now requires
+the `mica-administrator`, `mica-reviewer` or `mica-editor` role, the same users the
+previous administration application showed the import button to.
+`mica-external-editor` users, and users granted study permissions inside Mica, get
+403.
+
+Contacts and investigators are no longer imported: importing used to delete the local
+persons linked to the study and re-create the remote ones. Add the members to the
+imported studies afterwards. Local members of a replaced study are kept, with their
+display order.
+
+#### External editors' files
+
+An external editor who creates a study, network, dataset or project now also gets the
+editor role on its files. Documents created before this version only give their
+creator access to the document itself, not to its files. To give the creator access to
+the files, open the document's permissions, edit the creator's entry and check the
+files option.
+
+#### Optional: update the existing forms
+
+The default forms of 8.0.0 have new checks and messages. A form is copied to the
+database the first time it is used, so only new installations get them. To add them
+to an existing form (default or customised), open it in the form builder (Settings,
+then the document type) and edit its Source and Translations tabs as below, then save.
+
+**Numeric fields.** The default forms check: study and initiative start and end years
+between 1900 and 2500, end year not before start year; numbers of participants and
+sample sizes whole and not negative; population ages not negative, maximum age not
+below minimum age; harmonization protocol participants not negative.
+
+Check the data first: a document with a value out of these bounds (a cohort started
+before 1900, a decimal number of participants) shows an error the next time it is
+edited, and cannot be saved until it is corrected. Adapt the bounds to your data, and
+add the same checks to your own fields (e.g. a planned end year).
 
 - Schema: add `"minimum": 1900, "maximum": 2500` to `startYear` and `endYear`; add
   `"minimum": 0` to `numberOfParticipants.participant.number`,
@@ -153,73 +268,42 @@ Source tab:
   and to the `selectionCriteria.ageMax` control the same with
   `"isEmpty(selectionCriteria.ageMin) || isEmpty(selectionCriteria.ageMax) || selectionCriteria.ageMax >= selectionCriteria.ageMin"`
   and `t(population.age-max-below-age-min)`.
-- Translations: add these two keys in each language, e.g. `"End year must be the same as or
-  after the start year."` and `"Maximum age must be greater than or equal to the minimum age."`.
+- Translations: add these two keys in each language, e.g. `"End year must be the same
+  as or after the start year."` and `"Maximum age must be greater than or equal to the
+  minimum age."`.
 
-Apply each part, then save. Check the data first: a document with a value out
-of these bounds (a cohort started before 1900, a decimal number of participants) shows
-an error the next time it is edited and cannot be saved until it is corrected. Adapt
-the bounds to your data, and add the same checks to your own fields (e.g. a planned end
-year). The data collection event checks (end year, month and day not before the start
-ones) need no change: they apply to every data collection event form, including the ones
-not yet saved with the form builder.
+The data collection event checks (end year, month and day not before the start ones)
+need no change: they apply to every data collection event form, including the ones not
+yet saved with the form builder.
 
-**Format messages of the form fields.** A field with a `pattern` showed "The value is not
-in the expected format". A form can now give the message of each field in its
-translations, as `<field>.error.pattern` (or any other check: `<field>.error.required`...).
-A Website field, and the Opal server field of the study forms, say "Must start with
-http:// or https://" in every form, existing ones included, unless the form gives its own
-`website.error.pattern` (or `_opal.error.pattern`).
+**Format messages.** A field with a `pattern` showed "The value is not in the expected
+format". A form can now give the message of each field in its translations, as
+`<field>.error.pattern` (or any other check: `<field>.error.required`...). A
+Website field, and the Opal server field of the study forms, say "Must start
+with http:// or https://" in every form, existing ones included, unless the form gives
+its own `website.error.pattern` (or `_opal.error.pattern`).
 
 **Project end date.** The project form refuses an end date before the start date (the
-`"min": "startDate"` rule of `endDate`), but said "Not a valid date.". The default form now
-says "End date must be the same as or after the start date.". In an existing project
-form, set the `validationMessage` of the `endDate` control to
+`"min": "startDate"` rule of `endDate`), but said "Not a valid date.". The default form
+now says "End date must be the same as or after the start date.". In an existing
+project form, set the `validationMessage` of the `endDate` control to
 `{ "dateInvalid": "t(research-project.default.status.date-error)", "dateMin": "t(research-project.default.status.end-before-start)" }`
 and add the `research-project.default.status.end-before-start` translation in each
 language. A form without the `min` rule accepts any end date: add it to the `endDate`
 control as `"rules": { "min": "startDate" }`.
 
-**Project form section titles.** The first section of the default project form is now
-titled "Timeline" ("Calendrier" in French) instead of "Status" ("Statut"), and the French
-contact details help text no longer has a space before its final period. An existing
-project form keeps its texts: in its Translations tab, set `label.1.text` to
+**Project section titles.** The first section of the default project form is now
+titled "Timeline" ("Calendrier" in French) instead of "Status" ("Statut"), and the
+French contact details help text no longer has a space before its final period. In the
+Translations tab of an existing project form, set `label.1.text` to
 `Timeline<p class='help-block text-body2'>Specify the timeline of the project.</p>`
 (French: `Calendrier<p class='help-block text-body2'>Spécifier le calendrier du projet.</p>`)
 and remove the space in "chercheur principal ." of the French `label.2.text`.
 
-**Study import.** Importing studies from another Mica server (`/ws/draft/studies/import/*`)
-now requires the `mica-administrator`, `mica-reviewer` or `mica-editor` role, the
-same users the previous administration application showed the import button to.
-`mica-external-editor` users, and users granted study permissions inside Mica, get
-403. Contacts and investigators are no longer imported: importing used to delete the
-local persons linked to the study and re-create the remote ones. Add the members to
-the imported studies afterwards. Local members of a replaced study are kept, with
-their display order.
-
-**External editors' files.** An external editor who creates a study, network, dataset
-or project now also gets the editor role on its files. Documents created before this
-version only give their creator access to the document itself, not to its files. To
-give the creator access to the files, open the document's permissions, edit the
-creator's entry and check the files option.
-
-**Case-insensitive sorting.** With the Elasticsearch search plugin
-(`mica-search-es8`) 2.1.0 or later, names and acronyms of networks, studies and
-datasets, and variable names, sort ignoring case and accents. Mica installs the
-newest compatible plugin by itself at startup, in a new folder of
-`$MICA_HOME/plugins` with the default settings. Copy the settings of the previous
-version into it: `site.properties` (for example, the default `localhost:9200`
-does not reach a container stack that needs `es8:9200` and its cluster name) and
-`elasticsearch.yml` if it was customized. Then restart Mica and rebuild the
-indices (Settings › Indexing › Rebuild all indices). Until the rebuild, sorting stays
-case-sensitive. To keep the case-sensitive order,
-set `sort.caseInsensitive=false` in the plugin's `site.properties` and restart; no
-re-index is needed.
-
 ### Rolling back
 
 Stop Mica, reinstall 7.x and restore the configuration folder, with `MICA_HOME` set as
-in Mica folders (`tar xzf mica-conf-backup.tar.gz -C $MICA_HOME/conf`; with Docker
+in *Mica folders* (`tar xzf mica-conf-backup.tar.gz -C $MICA_HOME/conf`; with Docker
 Compose, copy the saved folder back): the 8.0.0 templates do not work with 7.x.
 Templates added after the backup are kept: remove them.
 
@@ -230,10 +314,9 @@ Then choose for the database:
   always works, but everything written after the backup is lost (requests, comments,
   document edits).
 - Keep it, only if no form was saved in the new form builder (a data access form, as
-  the *Data access forms* step after upgrading does, or the form of a document type:
-  study, network, dataset, population, data collection event, project): 7.x does not
-  render those JSON Forms versions. The data written with 8.0.0 is kept. If unsure,
-  restore.
+  the *Data access forms* step does, or the form of a document type: study, network,
+  dataset, population, data collection event, project): 7.x does not render those
+  JSON Forms versions. The data written with 8.0.0 is kept. If unsure, restore.
 
 Then start Mica.
 
