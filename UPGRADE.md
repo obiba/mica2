@@ -61,21 +61,37 @@ Every template in `$MICA_HOME/conf/templates` (overrides of bundled templates an
 custom pages) must be updated. Without a `conf/templates` folder there are no custom
 templates: skip this step. Templates updated for 8.0.0 do not work with 7.x.
 
-The 8.0.0 bundled templates, to compare with or copy from, are in
-`/usr/share/mica2/webapp/WEB-INF/classes/_templates`.
+The 7.x install does not have the 8.0.0 files used below, and the Debian package starts
+Mica as soon as it is installed: get them before installing 8.0.0.
+
+- The 8.0.0 bundled templates, to compare with or copy from, are in
+  [mica-webapp/src/main/resources/_templates](https://github.com/obiba/mica2/tree/8.0.0/mica-webapp/src/main/resources/_templates),
+  or in `webapp/WEB-INF/classes/_templates` of the 8.0.0 package, without installing
+  it: `dpkg-deb -x mica2_8.0.0*.deb mica8` or
+  `rpm2cpio mica2-8.0.0*.rpm | cpio -idm` (under `usr/share/mica2`), or the
+  distribution ZIP once unzipped.
+- The check script is
+  [mica-dist/src/main/tools/check-templates.sh](https://github.com/obiba/mica2/blob/8.0.0/mica-dist/src/main/tools/check-templates.sh),
+  also in `tools` of the 8.0.0 package. It needs no other file.
 
 **Run the check script.** It lists the lines to change, as errors and warnings:
 
 ```sh
-bash /usr/share/mica2/tools/check-templates.sh $MICA_HOME/conf/templates
+curl -fsSLO https://raw.githubusercontent.com/obiba/mica2/8.0.0/mica-dist/src/main/tools/check-templates.sh
+bash check-templates.sh $MICA_HOME/conf/templates
 ```
 
-With Docker Compose, run it in the container (single quotes: `MICA_HOME` is the one of
-the container):
+With Docker Compose, set the 8.0.0 image tag in `docker-compose.yml` and run the script
+in a one-off container of the new image, while Mica is stopped (single quotes:
+`MICA_HOME` is the one of the container):
 
 ```sh
-docker compose exec mica bash -c 'bash /usr/share/mica2/tools/check-templates.sh "$MICA_HOME/conf/templates"'
+docker compose run --rm --no-deps --entrypoint bash mica -c 'bash /usr/share/mica2/tools/check-templates.sh "$MICA_HOME/conf/templates"'
 ```
+
+The bundled templates are then in `/usr/share/mica2/webapp/WEB-INF/classes/_templates`
+of that image (e.g. `docker compose run --rm --no-deps --entrypoint bash mica` to
+browse them).
 
 It reports `not a directory` when there is no `conf/templates` folder. Fix the lines,
 run it again until it reports no error, then review the warnings. The changes are
@@ -195,6 +211,14 @@ other language you provide: `reset-password-sent`, `form-save-conflict`,
 `confirm-feasibility-reopen-text`, `confirm-preliminary-review-text`,
 `confirm-preliminary-reopen-text`, `confirm-amendment-review-text`,
 `confirm-amendment-reopen-text`, `empty-file`, `add-action` and `field-required`.
+
+**New form texts**, bundled in English and French (`en.json`, `fr.json`) and used by
+every form, existing ones included. Add them to any other language you provide,
+otherwise they show in English: `global.messages.error.end-year-before-start-year`,
+`global.messages.error.end-date-before-start-date`, `email.error.pattern`,
+`emailAlt.error.pattern`, `repEmail.error.pattern`, `piEmail.error.pattern`,
+`staff.email.error.pattern`, `students.email.error.pattern` and
+`projectWebsite.error.pattern`.
 
 #### Study import
 
