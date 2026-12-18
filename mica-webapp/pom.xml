@@ -15,7 +15,7 @@
   <parent>
     <groupId>org.obiba.mica</groupId>
     <artifactId>mica</artifactId>
-    <version>8.0-SNAPSHOT</version>
+    <version>8.0.0</version>
     <relativePath>../</relativePath>
   </parent>
 
@@ -204,11 +204,10 @@
             <configuration>
               <target>
                 <!-- when mica-ui is not built, the folder to delete does not exist: nothing is deleted -->
-                <condition property="ui.content.dir" value="${project.build.outputDirectory}/static/admin"
-                           else="${project.build.outputDirectory}/static/admin-none">
-                  <available file="${project.basedir}/../mica-ui/dist/spa/index.html"/>
+                <condition property="ui.content.dir" value="${project.build.outputDirectory}/static/admin" else="${project.build.outputDirectory}/static/admin-none">
+                  <available file="${project.basedir}/../mica-ui/dist/spa/index.html" />
                 </condition>
-                <delete dir="${ui.content.dir}"/>
+                <delete dir="${ui.content.dir}" />
               </target>
             </configuration>
           </execution>
