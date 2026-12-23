@@ -132,6 +132,7 @@ public class DraftIndividualStudyResource extends AbstractGitPersistableResource
   @Path("/export_csv")
   @Produces("text/csv")
   public Response exportAsCsv() throws JsonProcessingException {
+    checkPermission("/draft/individual-study", "VIEW");
     return Response.ok(individualStudyService.writeCsv(getId()).toByteArray(), "text/csv")
         .header("Content-Disposition", "attachment; filename=\"" + getId() + ".csv\"").build();
   }

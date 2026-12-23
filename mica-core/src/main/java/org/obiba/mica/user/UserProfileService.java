@@ -171,6 +171,8 @@ public class UserProfileService extends AgateRestService {
     MicaConfig config = micaConfigService.getConfig();
     // hiding the sign-up page is not enough, the sign-up request must be refused too
     if (!config.isSignupEnabled()) throw new ForbiddenException("Sign-up is not enabled");
+    // a password makes the account active without email validation, so it is not sent unless sign-up with password is on
+    if (params != null && !config.isSignupWithPassword()) params = Maps.filterKeys(params, field -> !"password".equals(field));
 
     RestTemplate template = newRestTemplate();
     HttpHeaders headers = new HttpHeaders();
