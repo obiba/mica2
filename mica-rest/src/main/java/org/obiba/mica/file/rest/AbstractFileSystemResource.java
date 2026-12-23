@@ -156,6 +156,7 @@ public abstract class AbstractFileSystemResource {
 
   protected void doRenameFile(String path, @NotNull String newName) {
     String basePath = normalizePath(path);
+    subjectAclService.checkPermission("/draft/file", "EDIT", basePath);
     if(isRoot(basePath)) throw new IllegalArgumentException("Root folder cannot be renamed");
     if(path.endsWith("/")) renameFolderState(basePath, newName);
 

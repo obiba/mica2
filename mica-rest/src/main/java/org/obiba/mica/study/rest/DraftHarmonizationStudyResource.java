@@ -143,6 +143,7 @@ public class DraftHarmonizationStudyResource extends AbstractGitPersistableResou
   @Path("/export_csv")
   @Produces("text/csv")
   public Response exportAsCsv() throws JsonProcessingException {
+    checkPermission("/draft/harmonization-study", "VIEW");
     return Response.ok(studyService.writeCsv(getId()).toByteArray(), "text/csv")
       .header("Content-Disposition", "attachment; filename=\"" + getId() + ".csv\"").build();
   }
