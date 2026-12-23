@@ -40,16 +40,25 @@ import org.springframework.web.util.UriComponentsBuilder;
 import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.ForbiddenException;
 import java.io.UnsupportedEncodingException;
 import java.net.URI;
 import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 @Service
 public class UserProfileService extends AgateRestService {
+
+  /**
+   * Join form fields that only Mica sets.
+   */
+  private static final Set<String> RESERVED_JOIN_FIELDS = Set.of("group", "application");
+
 
   private static final Logger log = LoggerFactory.getLogger(UserProfileService.class);
 
@@ -159,34 +168,19 @@ public class UserProfileService extends AgateRestService {
   }
 
   public void createUser(Map<String, Object> params) {
+    MicaConfig config = micaConfigService.getConfig();
+    // hiding the sign-up page is not enough, the sign-up request must be refused too
+    if (!config.isSignupEnabled()) throw new ForbiddenException("Sign-up is not enabled");
+
     RestTemplate template = newRestTemplate();
     HttpHeaders headers = new HttpHeaders();
     headers.set(APPLICATION_AUTH_HEADER, getApplicationAuth());
     headers.set(HttpHeaders.CONTENT_TYPE, "application/x-www-form-urlencoded");
 
-    StringBuffer query = new StringBuffer();
     // a signup group that is a role name stands for the groups granting that role
-    for (String group : groupsToRolesMapper.toGroups(micaConfigService.getConfig().getSignupGroups().toArray(String[]::new))) {
-      if (query.length() > 0) query.append("&");
-      query.append("group=").append(group);
-    }
-    for (String field : params.keySet()) {
-      String value = params.get(field).toString();
-      if (!Strings.isNullOrEmpty(value)) {
-        query.append("&");
-        try {
-          if ("g-recaptcha-response".equals(field))
-            query.append("reCaptchaResponse");
-          else
-            query.append(field);
-          query.append("=").append(URLEncoder.encode(value, "UTF-8"));
-        } catch (UnsupportedEncodingException e) {
-          // ignore
-        }
-      }
-    }
+    String query = toJoinForm(groupsToRolesMapper.toGroups(config.getSignupGroups().toArray(String[]::new)), params);
 
-    HttpEntity<String> entity = new HttpEntity<>(query.toString(), headers);
+    HttpEntity<String> entity = new HttpEntity<>(query, headers);
     try {
       ResponseEntity<String> response = template.exchange(getUsersJoinUrl(), HttpMethod.POST, entity, String.class);
       log.info(response.getHeaders().getLocation().toString());
@@ -199,6 +193,28 @@ public class UserProfileService extends AgateRestService {
       log.error("Server error on user creation: {}", message);
       throw e;
     }
+  }
+
+  /**
+   * The Agate join form: Mica's sign-up groups, then the caller's fields. The caller cannot choose the groups nor the
+   * application (Agate trusts both from Mica), and names are encoded like values so a field cannot smuggle another.
+   */
+  static String toJoinForm(Iterable<String> signupGroups, Map<String, Object> params) {
+    List<String> fields = Lists.newArrayList();
+    for (String group : signupGroups) {
+      fields.add("group=" + URLEncoder.encode(group, StandardCharsets.UTF_8));
+    }
+    if (params != null) {
+      for (Map.Entry<String, Object> param : params.entrySet()) {
+        String field = param.getKey();
+        if (field == null || RESERVED_JOIN_FIELDS.contains(field) || param.getValue() == null) continue;
+        String value = param.getValue().toString();
+        if (Strings.isNullOrEmpty(value)) continue;
+        if ("g-recaptcha-response".equals(field)) field = "reCaptchaResponse";
+        fields.add(URLEncoder.encode(field, StandardCharsets.UTF_8) + "=" + URLEncoder.encode(value, StandardCharsets.UTF_8));
+      }
+    }
+    return String.join("&", fields);
   }
 
   public void resetPassword(String username) {

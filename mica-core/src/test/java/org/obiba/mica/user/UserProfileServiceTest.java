@@ -13,10 +13,17 @@ package org.obiba.mica.user;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.ws.rs.ForbiddenException;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.obiba.mica.micaConfig.domain.MicaConfig;
+import org.obiba.mica.micaConfig.service.MicaConfigService;
 import org.obiba.shiro.realm.ObibaRealm.Subject;
 
+import org.springframework.test.util.ReflectionTestUtils;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class UserProfileServiceTest {
 
@@ -108,6 +115,65 @@ public class UserProfileServiceTest {
     for (String username : new String[] { null, "", " ", ".", "..", "a;b" }) {
       assertThat(UserProfileService.isSafePathSegment(username)).as(String.valueOf(username)).isFalse();
     }
+  }
+
+  /**
+   * The caller cannot choose the groups nor the application: Agate trusts both from Mica.
+   */
+  @Test
+  public void test_toJoinForm_ignores_caller_group_and_application() {
+    Map<String, Object> params = new java.util.LinkedHashMap<>();
+    params.put("email", "eve@example.org");
+    params.put("group", "mica-administrator");
+    params.put("application", "opal");
+
+    assertThat(UserProfileService.toJoinForm(List.of("mica-user"), params))
+      .isEqualTo("group=mica-user&email=eve%40example.org");
+  }
+
+  /**
+   * A field name cannot smuggle another field.
+   */
+  @Test
+  public void test_toJoinForm_encodes_field_names() {
+    Map<String, Object> params = new java.util.LinkedHashMap<>();
+    params.put("x&group", "mica-administrator");
+    params.put("x=1&group", "y");
+
+    String form = UserProfileService.toJoinForm(List.of(), params);
+
+    assertThat(form).isEqualTo("x%26group=mica-administrator&x%3D1%26group=y");
+    assertThat(form.split("&")).noneMatch(field -> field.startsWith("group="));
+  }
+
+  @Test
+  public void test_toJoinForm_keeps_attributes_and_renames_recaptcha() {
+    Map<String, Object> params = new java.util.LinkedHashMap<>();
+    params.put("username", "eve");
+    params.put("realm", "oidc-realm");
+    params.put("institution", "A & B");
+    params.put("g-recaptcha-response", "token");
+    params.put("empty", "");
+    params.put("none", null);
+
+    assertThat(UserProfileService.toJoinForm(List.of("mica-user", "mica-reader"), params))
+      .isEqualTo("group=mica-user&group=mica-reader&username=eve&realm=oidc-realm&institution=A+%26+B&reCaptchaResponse=token");
+  }
+
+  /**
+   * Switching sign-up off must refuse the request, not only hide the page.
+   */
+  @Test
+  public void test_createUser_refused_when_signup_disabled() {
+    MicaConfig config = new MicaConfig();
+    config.setSignupEnabled(false);
+    MicaConfigService micaConfigService = Mockito.mock(MicaConfigService.class);
+    Mockito.when(micaConfigService.getConfig()).thenReturn(config);
+    UserProfileService service = new UserProfileService();
+    ReflectionTestUtils.setField(service, "micaConfigService", micaConfigService);
+
+    assertThatThrownBy(() -> service.createUser(Map.of("email", "eve@example.org")))
+      .isInstanceOf(ForbiddenException.class);
   }
 
 }
